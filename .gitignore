@@ -1,0 +1,145 @@
+# Build results
+[Dd]ebug/
+[Dd]ebugPublic/
+[Rr]elease/
+[Rr]eleases/
+x64/
+x86/
+build/
+bld/
+[Bb]in/
+[Oo]bj/
+[Oo]ut/
+[Ll]og/
+[Ll]ogs/
+artifacts/
+
+# Visual Studio files
+*.user
+*.userosscache
+*.suo
+*.csproj.user
+*.vbproj.user
+*.vcxproj.user
+.vs/
+.vsconfig
+
+# Visual Studio Code
+.vscode/
+
+# MSBuild
+*.VC.db
+*.VC.VC.opendb
+
+# NuGet
+packages/
+*.nupkg
+NuGet.exe
+nuget.exe
+NuGet.Config
+nuget.config
+
+# OS generated files
+Thumbs.db
+Thumbs.db:*
+.DS_Store
+
+# IDE
+ReSharper/
+*.resharper
+*.DotSettings.user
+*.DotSettings
+*.ReSharper
+_ReSharper.*/
+*.[Rr]e[Ss]harper
+*.[Rr]e[Ss]harper.*
+
+# Bin/Obj folders
+**/[Bb]in
+**/[Oo]bj
+
+# User-specific files
+*.userprefs
+*.sln.docstates
+
+# IDE - VSCode
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+*.code-workspace
+
+# Service Worker
+sw.js
+
+# Localized nuget cache using an alternative folder name
+NuGetBackup/
+
+# NCrunch
+_NCrunch_*
+.*crunch*.local.xml
+nCrunchTemp_*
+
+# Benchmark Results
+BenchmarkDotNet.Artifacts/
+
+# Errors
+error.log
+
+# External tools
+.tools/
+
+# Temporary files
+*.tmp
+*.temp
+
+# Windows Forms Designer
+*.usercontrol.designer.cs
+
+# WPF Designer
+*.g.cs
+*.g.i.cs
+
+# Publish folder
+publish/
+
+# Microsoft SQL Server Compact files
+*.sdf
+*.mdf
+*.ldf
+
+# Unit test results
+TestResults/
+
+# .NET Core
+core
+*.appx
+
+# Code signing
+*.pfx
+*.p12
+
+# Visual Studio profiler
+*.psess
+*.vsp
+*.vspx
+*.sap
+
+# ReSharper
+_ReSharper*/*
+*.[Rr]e[Ss]harper
+*.[Rr]e[Ss]harper.*
+
+# Azure Key Vault secrets
+*.keyvault
+
+# ClickOnce
+publish/
+
+# Others
+[Oo]rchard/[Bb]in
+[Oo]rchard/[Oo]bj
+[Tt]est[Rr]esults
+*.VisualState.xml
+*.VC.VC.opendb
