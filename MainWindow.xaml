@@ -6,9 +6,10 @@
         xmlns:local="clr-namespace:ForceScope"
         xmlns:vm="clr-namespace:ForceScope.ViewModels"
         xmlns:converters="clr-namespace:ForceScope.Converters"
+        xmlns:scottplot="clr-namespace:ScottPlot.WPF;assembly=ScottPlot.WPF"
         mc:Ignorable="d"
         Title="ForceScope - Modbus RTU 上位机" 
-        Height="700" Width="1200"
+        Height="700" Width="1400"
         Background="{StaticResource DarkBackgroundBrush}"
         WindowStyle="None"
         AllowsTransparency="False"
@@ -34,7 +35,7 @@
 
             <!-- 标题栏 -->
             <Border Grid.Row="0" 
-                    Background="{StaticResource CardBackgroundBrush}"
+                    Background="{StaticResource DarkBackgroundBrush}"
                     BorderBrush="{StaticResource BorderBrush}"
                     BorderThickness="0,0,0,1"
                     MouseLeftButtonDown="TitleBar_MouseLeftButtonDown">
@@ -100,6 +101,7 @@
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="280"/>
                     <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="350"/>
                 </Grid.ColumnDefinitions>
 
                 <!-- 左侧连接配置面板 -->
@@ -178,25 +180,25 @@
                                     HorizontalAlignment="Stretch"
                                     Height="45"
                                     FontSize="16"
-                                    Visibility="{Binding IsDisconnected, Converter={StaticResource BoolToVisibilityConverter}}"
                                     Margin="0,0,0,10"/>
 
+                            <!-- 断开连接按钮 -->
                             <Button Content="断开连接"
                                     Command="{Binding DisconnectCommand}"
                                     Style="{StaticResource TechButtonStyle}"
                                     HorizontalAlignment="Stretch"
                                     Height="45"
-                                    FontSize="16"
-                                    Visibility="{Binding IsConnected, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                                    FontSize="16"/>
                         </StackPanel>
                     </ScrollViewer>
                 </Border>
 
-                <!-- 右侧数据显示区域 -->
+                <!-- 中央曲线图区域 -->
                 <Border Grid.Column="1" 
                         Style="{StaticResource TechCardStyle}"
-                        Margin="10,0,0,0">
+                        Margin="10,0,10,0">
                     <Grid>
+                        <!-- 未连接提示 -->
                         <StackPanel VerticalAlignment="Center" 
                                     HorizontalAlignment="Center"
                                     Visibility="{Binding IsDisconnected, Converter={StaticResource BoolToVisibilityConverter}}">
@@ -205,32 +207,268 @@
                                   Width="80" Height="80"
                                   Opacity="0.3"
                                   HorizontalAlignment="Center"/>
-                            <TextBlock Text="请先连接设备"
+                            <TextBlock Text="请先连接设备后查看曲线图"
                                        Foreground="{StaticResource TextSecondaryBrush}"
                                        FontSize="16"
                                        HorizontalAlignment="Center"
                                        Margin="0,20,0,0"/>
                         </StackPanel>
 
+                        <!-- 曲线图显示区域 -->
+                        <TabControl Visibility="{Binding IsConnected, Converter={StaticResource BoolToVisibilityConverter}}"
+                                    Background="Transparent"
+                                    BorderThickness="0">
+                            <TabControl.Resources>
+                                <!-- Tab页头样式 -->
+                                <Style TargetType="TabItem">
+                                    <Setter Property="Background" Value="{StaticResource CardBackgroundBrush}"/>
+                                    <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}"/>
+                                    <Setter Property="BorderThickness" Value="0"/>
+                                    <Setter Property="Padding" Value="20,10"/>
+                                    <Setter Property="Margin" Value="0,0,5,0"/>
+                                    <Setter Property="FontSize" Value="14"/>
+                                    <Setter Property="FontWeight" Value="SemiBold"/>
+                                    <Setter Property="Template">
+                                        <Setter.Value>
+                                            <ControlTemplate TargetType="TabItem">
+                                                <Border Name="Border"
+                                                        Background="{TemplateBinding Background}"
+                                                        BorderBrush="{StaticResource BorderBrush}"
+                                                        BorderThickness="0,0,0,2"
+                                                        CornerRadius="5,5,0,0"
+                                                        Padding="{TemplateBinding Padding}"
+                                                        Margin="{TemplateBinding Margin}">
+                                                    <ContentPresenter ContentSource="Header"
+                                                                      HorizontalAlignment="Center"
+                                                                      VerticalAlignment="Center"/>
+                                                </Border>
+                                                <ControlTemplate.Triggers>
+                                                    <Trigger Property="IsSelected" Value="True">
+                                                        <Setter TargetName="Border" Property="Background" Value="{StaticResource DarkBackgroundBrush}"/>
+                                                        <Setter TargetName="Border" Property="BorderBrush" Value="{StaticResource AccentBrush}"/>
+                                                        <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}"/>
+                                                    </Trigger>
+                                                    <Trigger Property="IsMouseOver" Value="True">
+                                                        <Setter TargetName="Border" Property="Background" Value="{StaticResource DarkBackgroundBrush}"/>
+                                                        <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}"/>
+                                                    </Trigger>
+                                                </ControlTemplate.Triggers>
+                                            </ControlTemplate>
+                                        </Setter.Value>
+                                    </Setter>
+                                </Style>
+                            </TabControl.Resources>
+
+                            <!-- Tab1: 力值/扭矩曲线 -->
+                            <TabItem Header="力值 / 扭矩">
+                                <Grid Margin="10">
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="*"/>
+                                        <RowDefinition Height="*"/>
+                                    </Grid.RowDefinitions>
+
+                                    <!-- 力值曲线图 -->
+                                    <Border Grid.Row="0" 
+                                            Background="{StaticResource DarkBackgroundBrush}"
+                                            BorderBrush="{StaticResource BorderBrush}"
+                                            BorderThickness="1"
+                                            CornerRadius="5"
+                                            Margin="0,0,0,5">
+                                        <scottplot:WpfPlot x:Name="ForcePlotControl" 
+                                                           Margin="5"/>
+                                    </Border>
+
+                                    <!-- 扭矩曲线图 -->
+                                    <Border Grid.Row="1" 
+                                            Background="{StaticResource DarkBackgroundBrush}"
+                                            BorderBrush="{StaticResource BorderBrush}"
+                                            BorderThickness="1"
+                                            CornerRadius="5"
+                                            Margin="0,5,0,0">
+                                        <scottplot:WpfPlot x:Name="TorquePlotControl" 
+                                                           Margin="5"/>
+                                    </Border>
+                                </Grid>
+                            </TabItem>
+
+                            <!-- Tab2: mV/V曲线 -->
+                            <TabItem Header="mV/V 原始值">
+                                <Grid Margin="10">
+                                    <!-- mV/V曲线图 -->
+                                    <Border Background="{StaticResource DarkBackgroundBrush}"
+                                            BorderBrush="{StaticResource BorderBrush}"
+                                            BorderThickness="1"
+                                            CornerRadius="5">
+                                        <scottplot:WpfPlot x:Name="MvVPlotControl" 
+                                                           Margin="5"/>
+                                    </Border>
+                                </Grid>
+                            </TabItem>
+                        </TabControl>
+                    </Grid>
+                </Border>
+
+                <!-- 右侧实时数据显示区域 -->
+                <Border Grid.Column="2" 
+                        Style="{StaticResource TechCardStyle}"
+                        Margin="10,0,0,0">
+                    <Grid>
+                        <!-- 未连接提示 -->
                         <StackPanel VerticalAlignment="Center" 
                                     HorizontalAlignment="Center"
-                                    Visibility="{Binding IsConnected, Converter={StaticResource BoolToVisibilityConverter}}">
-                            <Path Data="M12,2A10,10 0 0,1 22,12A10,10 0 0,1 12,22A10,10 0 0,1 2,12A10,10 0 0,1 12,2M12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20A8,8 0 0,0 20,12A8,8 0 0,0 12,4M11,16.5L6.5,12L7.91,10.59L11,13.67L16.59,8.09L18,9.5L11,16.5Z"
-                                  Fill="{StaticResource AccentBrush}"
-                                  Width="80" Height="80"
-                                  Effect="{StaticResource GlowEffect}"
+                                    Visibility="{Binding IsDisconnected, Converter={StaticResource BoolToVisibilityConverter}}">
+                            <Path Data="M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M12,4A8,8 0 0,1 20,12A8,8 0 0,1 12,20A8,8 0 0,1 4,12A8,8 0 0,1 12,4M11,16.5L6.5,12L7.91,10.59L11,13.67L16.59,8.09L18,9.5L11,16.5Z"
+                                  Fill="{StaticResource TextSecondaryBrush}"
+                                  Width="60" Height="60"
+                                  Opacity="0.3"
                                   HorizontalAlignment="Center"/>
-                            <TextBlock Text="设备已连接"
-                                       Foreground="{StaticResource AccentBrush}"
-                                       FontSize="18"
-                                       FontWeight="SemiBold"
-                                       HorizontalAlignment="Center"
-                                       Margin="0,20,0,5"/>
-                            <TextBlock Text="可以开始通信"
+                            <TextBlock Text="请先连接设备"
                                        Foreground="{StaticResource TextSecondaryBrush}"
                                        FontSize="14"
-                                       HorizontalAlignment="Center"/>
+                                       HorizontalAlignment="Center"
+                                       Margin="0,15,0,0"/>
                         </StackPanel>
+
+                        <!-- 数据显示区域 -->
+                        <ScrollViewer VerticalScrollBarVisibility="Auto"
+                                      Visibility="{Binding IsConnected, Converter={StaticResource BoolToVisibilityConverter}}">
+                            <StackPanel Margin="10">
+                                <!-- 错误提示 -->
+                                <Border Background="#22FF4444"
+                                        BorderBrush="#FF4444"
+                                        BorderThickness="1"
+                                        CornerRadius="5"
+                                        Padding="10"
+                                        Margin="0,0,0,10"
+                                        Visibility="{Binding LastErrorMessage, Converter={StaticResource BoolToVisibilityConverter}}">
+                                    <TextBlock Text="{Binding LastErrorMessage}"
+                                               Foreground="#FF6666"
+                                               TextWrapping="Wrap"
+                                               FontSize="12"/>
+                                </Border>
+
+                                <!-- 数据表格 -->
+                                <Border Background="{StaticResource DarkBackgroundBrush}"
+                                        BorderBrush="{StaticResource BorderBrush}"
+                                        BorderThickness="1"
+                                        CornerRadius="5">
+                                    <DataGrid ItemsSource="{Binding SensorChannels}"
+                                              AutoGenerateColumns="False"
+                                              CanUserAddRows="False"
+                                              CanUserDeleteRows="False"
+                                              CanUserResizeRows="False"
+                                              IsReadOnly="True"
+                                              SelectionMode="Single"
+                                              GridLinesVisibility="Horizontal"
+                                              HeadersVisibility="Column"
+                                              Background="Transparent"
+                                              BorderThickness="0"
+                                              RowBackground="{StaticResource CardBackgroundBrush}"
+                                              AlternatingRowBackground="{StaticResource DarkBackgroundBrush}"
+                                              HorizontalGridLinesBrush="{StaticResource BorderBrush}"
+                                              VerticalGridLinesBrush="Transparent">
+                                        
+                                        <DataGrid.Resources>
+                                            <Style TargetType="DataGridColumnHeader">
+                                                <Setter Property="Background" Value="{StaticResource CardBackgroundBrush}"/>
+                                                <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}"/>
+                                                <Setter Property="FontWeight" Value="SemiBold"/>
+                                                <Setter Property="FontSize" Value="13"/>
+                                                <Setter Property="Padding" Value="10,8"/>
+                                                <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}"/>
+                                                <Setter Property="BorderThickness" Value="0,0,0,2"/>
+                                                <Setter Property="HorizontalContentAlignment" Value="Center"/>
+                                            </Style>
+                                            <Style TargetType="DataGridCell">
+                                                <Setter Property="Background" Value="Transparent"/>
+                                                <Setter Property="BorderThickness" Value="0"/>
+                                                <Setter Property="Padding" Value="10,6"/>
+                                                <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}"/>
+                                                <Setter Property="Template">
+                                                    <Setter.Value>
+                                                        <ControlTemplate TargetType="DataGridCell">
+                                                            <Border Background="{TemplateBinding Background}"
+                                                                    BorderBrush="{TemplateBinding BorderBrush}"
+                                                                    BorderThickness="{TemplateBinding BorderThickness}"
+                                                                    Padding="{TemplateBinding Padding}">
+                                                                <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                                                            </Border>
+                                                        </ControlTemplate>
+                                                    </Setter.Value>
+                                                </Setter>
+                                            </Style>
+                                            <Style TargetType="DataGridRow">
+                                                <Setter Property="Background" Value="Transparent"/>
+                                                <Setter Property="Height" Value="36"/>
+                                            </Style>
+                                        </DataGrid.Resources>
+
+                                        <DataGrid.Columns>
+                                            <!-- 通道名称 -->
+                                            <DataGridTextColumn Header="通道" 
+                                                                Binding="{Binding ChannelName}"
+                                                                Width="50">
+                                                <DataGridTextColumn.ElementStyle>
+                                                    <Style TargetType="TextBlock">
+                                                        <Setter Property="FontWeight" Value="SemiBold"/>
+                                                        <Setter Property="FontSize" Value="13"/>
+                                                        <Setter Property="Foreground" Value="{StaticResource AccentBrush}"/>
+                                                        <Setter Property="HorizontalAlignment" Value="Center"/>
+                                                    </Style>
+                                                </DataGridTextColumn.ElementStyle>
+                                            </DataGridTextColumn>
+
+                                            <!-- 数值 -->
+                                            <DataGridTextColumn Header="数值" 
+                                                                Width="80">
+                                                <DataGridTextColumn.Binding>
+                                                    <Binding Path="Value" StringFormat="{}{0:F2}"/>
+                                                </DataGridTextColumn.Binding>
+                                                <DataGridTextColumn.ElementStyle>
+                                                    <Style TargetType="TextBlock">
+                                                        <Setter Property="FontFamily" Value="Consolas"/>
+                                                        <Setter Property="FontSize" Value="14"/>
+                                                        <Setter Property="FontWeight" Value="Bold"/>
+                                                        <Setter Property="Foreground" Value="#00E5FF"/>
+                                                        <Setter Property="HorizontalAlignment" Value="Center"/>
+                                                    </Style>
+                                                </DataGridTextColumn.ElementStyle>
+                                            </DataGridTextColumn>
+
+                                            <!-- 单位 -->
+                                            <DataGridTextColumn Header="单位" 
+                                                                Binding="{Binding Unit}"
+                                                                Width="55">
+                                                <DataGridTextColumn.ElementStyle>
+                                                    <Style TargetType="TextBlock">
+                                                        <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}"/>
+                                                        <Setter Property="FontSize" Value="11"/>
+                                                        <Setter Property="HorizontalAlignment" Value="Center"/>
+                                                    </Style>
+                                                </DataGridTextColumn.ElementStyle>
+                                            </DataGridTextColumn>
+
+                                            <!-- mV/V值 -->
+                                            <DataGridTextColumn Header="mV/V" 
+                                                                Width="*">
+                                                <DataGridTextColumn.Binding>
+                                                    <Binding Path="MvPerV" StringFormat="{}{0:F0}"/>
+                                                </DataGridTextColumn.Binding>
+                                                <DataGridTextColumn.ElementStyle>
+                                                    <Style TargetType="TextBlock">
+                                                        <Setter Property="FontFamily" Value="Consolas"/>
+                                                        <Setter Property="FontSize" Value="13"/>
+                                                        <Setter Property="FontWeight" Value="SemiBold"/>
+                                                        <Setter Property="Foreground" Value="#76FF03"/>
+                                                        <Setter Property="HorizontalAlignment" Value="Center"/>
+                                                    </Style>
+                                                </DataGridTextColumn.ElementStyle>
+                                            </DataGridTextColumn>
+                                        </DataGrid.Columns>
+                                    </DataGrid>
+                                </Border>
+                            </StackPanel>
+                        </ScrollViewer>
                     </Grid>
                 </Border>
             </Grid>

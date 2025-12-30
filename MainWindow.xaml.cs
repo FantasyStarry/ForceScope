@@ -2,6 +2,7 @@
 using System.Windows.Input;
 using System.Runtime.InteropServices;
 using System.Windows.Interop;
+using ForceScope.ViewModels;
 
 namespace ForceScope
 {
@@ -10,6 +11,23 @@ namespace ForceScope
         public MainWindow()
         {
             InitializeComponent();
+            Loaded += MainWindow_Loaded;
+        }
+
+        private void MainWindow_Loaded(object sender, RoutedEventArgs e)
+        {
+            // 绑定图表控件到ViewModel
+            if (DataContext is MainViewModel viewModel)
+            {
+                // 订阅图表更新事件
+                viewModel.ChartsUpdated += (s, args) =>
+                {
+                    Dispatcher.Invoke(() =>
+                    {
+                        viewModel.UpdatePlotControls(ForcePlotControl, TorquePlotControl, MvVPlotControl);
+                    });
+                };
+            }
         }
 
         protected override void OnSourceInitialized(EventArgs e)
@@ -27,7 +45,7 @@ namespace ForceScope
                     sizeof(int)
                 );
 
-                var captionColor = 0x00161B22;
+                var captionColor = 0x0017110D;
                 DwmApi.DwmSetWindowAttribute(
                     handle,
                     DwmApi.DWMWINDOWATTRIBUTE.DWMWA_CAPTION_COLOR,

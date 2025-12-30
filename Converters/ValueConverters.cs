@@ -45,6 +45,11 @@ namespace ForceScope.Converters
                 bool invert = parameter?.ToString() == "Invert";
                 return (boolValue ^ invert) ? Visibility.Visible : Visibility.Collapsed;
             }
+            // 处理字符串类型，用于判断是否为空
+            if (value is string strValue)
+            {
+                return !string.IsNullOrEmpty(strValue) ? Visibility.Visible : Visibility.Collapsed;
+            }
             return Visibility.Collapsed;
         }
 
