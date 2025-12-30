@@ -21,6 +21,8 @@ namespace ForceScope
             // 绑定图表控件到ViewModel
             if (DataContext is MainViewModel viewModel)
             {
+                var chartViewModel = viewModel.ChartViewModel;
+
                 // 初始化力值图表
                 ForcePlotControl.Title = "实时力值曲线";
                 ForcePlotControl.XLabel = "时间 (s)";
@@ -49,15 +51,15 @@ namespace ForceScope
                 MvVPlotControl.AddSeries("Mz", Color.FromRgb(0x4D, 0x96, 0xFF), 2);
 
                 // 订阅图表更新事件 - 直接调用，已在UI线程上
-                viewModel.ChartsUpdated += (s, args) =>
+                chartViewModel.ChartsUpdated += (s, args) =>
                 {
-                    var forceData = viewModel.GetForceChartDataArrays();
+                    var forceData = chartViewModel.GetForceChartDataArrays();
                     ForcePlotControl.UpdateDataArrays(forceData.time, new[] { forceData.fx, forceData.fy, forceData.fz });
-                    
-                    var torqueData = viewModel.GetTorqueChartDataArrays();
+
+                    var torqueData = chartViewModel.GetTorqueChartDataArrays();
                     TorquePlotControl.UpdateDataArrays(torqueData.time, new[] { torqueData.mx, torqueData.my, torqueData.mz });
-                    
-                    var mvvData = viewModel.GetMvVChartDataArrays();
+
+                    var mvvData = chartViewModel.GetMvVChartDataArrays();
                     MvVPlotControl.UpdateDataArrays(mvvData.time, new[] { mvvData.fx, mvvData.fy, mvvData.fz, mvvData.mx, mvvData.my, mvvData.mz });
                 };
             }
