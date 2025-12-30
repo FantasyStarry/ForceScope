@@ -2,7 +2,9 @@
 using System.Windows.Input;
 using System.Runtime.InteropServices;
 using System.Windows.Interop;
+using System.Windows.Media;
 using ForceScope.ViewModels;
+using ForceScope.Controls;
 
 namespace ForceScope
 {
@@ -19,12 +21,41 @@ namespace ForceScope
             // 绑定图表控件到ViewModel
             if (DataContext is MainViewModel viewModel)
             {
+                // 初始化力值图表
+                ForcePlotControl.Title = "实时力值曲线";
+                ForcePlotControl.XLabel = "时间 (s)";
+                ForcePlotControl.YLabel = "力值 (N)";
+                ForcePlotControl.AddSeries("Fx", Color.FromRgb(0xFF, 0x6B, 0x6B), 2);
+                ForcePlotControl.AddSeries("Fy", Color.FromRgb(0x4E, 0xCD, 0xC4), 2);
+                ForcePlotControl.AddSeries("Fz", Color.FromRgb(0x95, 0xE1, 0xD3), 2);
+
+                // 初始化扭矩图表
+                TorquePlotControl.Title = "实时扭矩曲线";
+                TorquePlotControl.XLabel = "时间 (s)";
+                TorquePlotControl.YLabel = "扭矩 (N·m)";
+                TorquePlotControl.AddSeries("Mx", Color.FromRgb(0xFF, 0xD9, 0x3D), 2);
+                TorquePlotControl.AddSeries("My", Color.FromRgb(0x6B, 0xCB, 0x77), 2);
+                TorquePlotControl.AddSeries("Mz", Color.FromRgb(0x4D, 0x96, 0xFF), 2);
+
+                // 初始化mV/V图表
+                MvVPlotControl.Title = "实时mV/V曲线";
+                MvVPlotControl.XLabel = "时间 (s)";
+                MvVPlotControl.YLabel = "原始值 (mV/V)";
+                MvVPlotControl.AddSeries("Fx", Color.FromRgb(0xFF, 0x6B, 0x6B), 2);
+                MvVPlotControl.AddSeries("Fy", Color.FromRgb(0x4E, 0xCD, 0xC4), 2);
+                MvVPlotControl.AddSeries("Fz", Color.FromRgb(0x95, 0xE1, 0xD3), 2);
+                MvVPlotControl.AddSeries("Mx", Color.FromRgb(0xFF, 0xD9, 0x3D), 2);
+                MvVPlotControl.AddSeries("My", Color.FromRgb(0x6B, 0xCB, 0x77), 2);
+                MvVPlotControl.AddSeries("Mz", Color.FromRgb(0x4D, 0x96, 0xFF), 2);
+
                 // 订阅图表更新事件
                 viewModel.ChartsUpdated += (s, args) =>
                 {
                     Dispatcher.Invoke(() =>
                     {
-                        viewModel.UpdatePlotControls(ForcePlotControl, TorquePlotControl, MvVPlotControl);
+                        ForcePlotControl.UpdateData(viewModel.GetForceChartData());
+                        TorquePlotControl.UpdateData(viewModel.GetTorqueChartData());
+                        MvVPlotControl.UpdateData(viewModel.GetMvVChartData());
                     });
                 };
             }

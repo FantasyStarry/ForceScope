@@ -6,7 +6,7 @@
         xmlns:local="clr-namespace:ForceScope"
         xmlns:vm="clr-namespace:ForceScope.ViewModels"
         xmlns:converters="clr-namespace:ForceScope.Converters"
-        xmlns:scottplot="clr-namespace:ScottPlot.WPF;assembly=ScottPlot.WPF"
+        xmlns:controls="clr-namespace:ForceScope.Controls"
         mc:Ignorable="d"
         Title="ForceScope - Modbus RTU 上位机" 
         Height="700" Width="1400"
@@ -176,7 +176,7 @@
                             <!-- 连接按钮 -->
                             <Button Content="连接"
                                     Command="{Binding ConnectCommand}"
-                                    Style="{StaticResource TechButtonStyle}"
+                                    Style="{StaticResource ConnectButtonStyle}"
                                     HorizontalAlignment="Stretch"
                                     Height="45"
                                     FontSize="16"
@@ -185,7 +185,7 @@
                             <!-- 断开连接按钮 -->
                             <Button Content="断开连接"
                                     Command="{Binding DisconnectCommand}"
-                                    Style="{StaticResource TechButtonStyle}"
+                                    Style="{StaticResource DisconnectButtonStyle}"
                                     HorizontalAlignment="Stretch"
                                     Height="45"
                                     FontSize="16"/>
@@ -274,8 +274,8 @@
                                             BorderThickness="1"
                                             CornerRadius="5"
                                             Margin="0,0,0,5">
-                                        <scottplot:WpfPlot x:Name="ForcePlotControl" 
-                                                           Margin="5"/>
+                                        <controls:RealtimeChart x:Name="ForcePlotControl" 
+                                                                Margin="5"/>
                                     </Border>
 
                                     <!-- 扭矩曲线图 -->
@@ -285,8 +285,8 @@
                                             BorderThickness="1"
                                             CornerRadius="5"
                                             Margin="0,5,0,0">
-                                        <scottplot:WpfPlot x:Name="TorquePlotControl" 
-                                                           Margin="5"/>
+                                        <controls:RealtimeChart x:Name="TorquePlotControl" 
+                                                                Margin="5"/>
                                     </Border>
                                 </Grid>
                             </TabItem>
@@ -299,8 +299,8 @@
                                             BorderBrush="{StaticResource BorderBrush}"
                                             BorderThickness="1"
                                             CornerRadius="5">
-                                        <scottplot:WpfPlot x:Name="MvVPlotControl" 
-                                                           Margin="5"/>
+                                        <controls:RealtimeChart x:Name="MvVPlotControl" 
+                                                                Margin="5"/>
                                     </Border>
                                 </Grid>
                             </TabItem>

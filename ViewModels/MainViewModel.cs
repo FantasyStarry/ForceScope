@@ -6,7 +6,6 @@ using System.Windows.Threading;
 using ForceScope.Commands;
 using ForceScope.Models;
 using ForceScope.Services;
-using ScottPlot;
 
 namespace ForceScope.ViewModels
 {
@@ -133,7 +132,7 @@ namespace ForceScope.ViewModels
             set => SetProperty(ref _isDataRefreshEnabled, value);
         }
 
-        private int _refreshInterval = 50;
+        private int _refreshInterval = 100; // 默认100ms，避免过高频率刷新导致卡顿
         public int RefreshInterval
         {
             get => _refreshInterval;
@@ -152,11 +151,6 @@ namespace ForceScope.ViewModels
             get => _lastErrorMessage;
             set => SetProperty(ref _lastErrorMessage, value);
         }
-
-        // 图表相关属性
-        public Plot ForcePlot { get; private set; } = null!;
-        public Plot TorquePlot { get; private set; } = null!;
-        public Plot MvVPlot { get; private set; } = null!;
 
         // 图表刷新事件
         public event EventHandler? ChartsUpdated;
@@ -219,9 +213,6 @@ namespace ForceScope.ViewModels
 
             // 刷新串口列表
             RefreshPorts();
-
-            // 初始化图表
-            InitializeCharts();
         }
 
         private void RefreshPorts()
@@ -434,32 +425,7 @@ namespace ForceScope.ViewModels
             }, System.Windows.Threading.DispatcherPriority.Normal);
         }
 
-        private void InitializeCharts()
-        {
-            // 初始化力值曲线图
-            ForcePlot = new Plot();
-            ForcePlot.Title("实时力值曲线 (N)");
-            ForcePlot.XLabel("时间 (s)");
-            ForcePlot.YLabel("力值 (N)");
-            ForcePlot.Legend.IsVisible = true;
-            ForcePlot.Legend.Alignment = Alignment.UpperRight;
 
-            // 初始化扭矩曲线图
-            TorquePlot = new Plot();
-            TorquePlot.Title("实时扭矩曲线 (N·m)");
-            TorquePlot.XLabel("时间 (s)");
-            TorquePlot.YLabel("扭矩 (N·m)");
-            TorquePlot.Legend.IsVisible = true;
-            TorquePlot.Legend.Alignment = Alignment.UpperRight;
-
-            // 初始化mV/V曲线图
-            MvVPlot = new Plot();
-            MvVPlot.Title("实时mV/V曲线");
-            MvVPlot.XLabel("时间 (s)");
-            MvVPlot.YLabel("原始值 (mV/V)");
-            MvVPlot.Legend.IsVisible = true;
-            MvVPlot.Legend.Alignment = Alignment.UpperRight;
-        }
 
         private void ResetChartData()
         {
@@ -526,109 +492,46 @@ namespace ForceScope.ViewModels
             ChartsUpdated?.Invoke(this, EventArgs.Empty);
         }
 
-        public void UpdatePlotControls(ScottPlot.WPF.WpfPlot forceControl, ScottPlot.WPF.WpfPlot torqueControl, ScottPlot.WPF.WpfPlot mvvControl)
+        /// <summary>
+        /// 获取力值图表数据（用于UI绑定）
+        /// </summary>
+        public List<(double x, double y)>[] GetForceChartData()
         {
-            // 更新力值图表控件
-            forceControl.Plot.Clear();
-            forceControl.Plot.Title("实时力值曲线 (N)");
-            forceControl.Plot.XLabel("时间 (s)");
-            forceControl.Plot.YLabel("力值 (N)");
-
-            if (_timeStamps.Count > 0)
+            return new[]
             {
-                var fxScatter = forceControl.Plot.Add.Scatter(_timeStamps.ToArray(), _forceXData.ToArray());
-                fxScatter.LegendText = "Fx";
-                fxScatter.Color = ScottPlot.Color.FromHex("#FF6B6B");
-                fxScatter.LineWidth = 2;
+                _timeStamps.Zip(_forceXData, (x, y) => (x, y)).ToList(),
+                _timeStamps.Zip(_forceYData, (x, y) => (x, y)).ToList(),
+                _timeStamps.Zip(_forceZData, (x, y) => (x, y)).ToList()
+            };
+        }
 
-                var fyScatter = forceControl.Plot.Add.Scatter(_timeStamps.ToArray(), _forceYData.ToArray());
-                fyScatter.LegendText = "Fy";
-                fyScatter.Color = ScottPlot.Color.FromHex("#4ECDC4");
-                fyScatter.LineWidth = 2;
-
-                var fzScatter = forceControl.Plot.Add.Scatter(_timeStamps.ToArray(), _forceZData.ToArray());
-                fzScatter.LegendText = "Fz";
-                fzScatter.Color = ScottPlot.Color.FromHex("#95E1D3");
-                fzScatter.LineWidth = 2;
-
-                forceControl.Plot.ShowLegend(Alignment.UpperRight);
-            }
-
-            forceControl.Plot.Axes.AutoScale();
-            forceControl.Refresh();
-
-            // 更新扭矩图表控件
-            torqueControl.Plot.Clear();
-            torqueControl.Plot.Title("实时扭矩曲线 (N·m)");
-            torqueControl.Plot.XLabel("时间 (s)");
-            torqueControl.Plot.YLabel("扭矩 (N·m)");
-
-            if (_timeStamps.Count > 0)
+        /// <summary>
+        /// 获取扭矩图表数据（用于UI绑定）
+        /// </summary>
+        public List<(double x, double y)>[] GetTorqueChartData()
+        {
+            return new[]
             {
-                var mxScatter = torqueControl.Plot.Add.Scatter(_timeStamps.ToArray(), _torqueXData.ToArray());
-                mxScatter.LegendText = "Mx";
-                mxScatter.Color = ScottPlot.Color.FromHex("#FFD93D");
-                mxScatter.LineWidth = 2;
+                _timeStamps.Zip(_torqueXData, (x, y) => (x, y)).ToList(),
+                _timeStamps.Zip(_torqueYData, (x, y) => (x, y)).ToList(),
+                _timeStamps.Zip(_torqueZData, (x, y) => (x, y)).ToList()
+            };
+        }
 
-                var myScatter = torqueControl.Plot.Add.Scatter(_timeStamps.ToArray(), _torqueYData.ToArray());
-                myScatter.LegendText = "My";
-                myScatter.Color = ScottPlot.Color.FromHex("#6BCB77");
-                myScatter.LineWidth = 2;
-
-                var mzScatter = torqueControl.Plot.Add.Scatter(_timeStamps.ToArray(), _torqueZData.ToArray());
-                mzScatter.LegendText = "Mz";
-                mzScatter.Color = ScottPlot.Color.FromHex("#4D96FF");
-                mzScatter.LineWidth = 2;
-
-                torqueControl.Plot.ShowLegend(Alignment.UpperRight);
-            }
-
-            torqueControl.Plot.Axes.AutoScale();
-            torqueControl.Refresh();
-
-            // 更新mV/V图表控件
-            mvvControl.Plot.Clear();
-            mvvControl.Plot.Title("实时mV/V曲线");
-            mvvControl.Plot.XLabel("时间 (s)");
-            mvvControl.Plot.YLabel("原始值 (mV/V)");
-
-            if (_timeStamps.Count > 0)
+        /// <summary>
+        /// 获取mV/V图表数据（用于UI绑定）
+        /// </summary>
+        public List<(double x, double y)>[] GetMvVChartData()
+        {
+            return new[]
             {
-                var mvvXScatter = mvvControl.Plot.Add.Scatter(_timeStamps.ToArray(), _mvvXData.ToArray());
-                mvvXScatter.LegendText = "Fx mV/V";
-                mvvXScatter.Color = ScottPlot.Color.FromHex("#FF6B6B");
-                mvvXScatter.LineWidth = 2;
-
-                var mvvYScatter = mvvControl.Plot.Add.Scatter(_timeStamps.ToArray(), _mvvYData.ToArray());
-                mvvYScatter.LegendText = "Fy mV/V";
-                mvvYScatter.Color = ScottPlot.Color.FromHex("#4ECDC4");
-                mvvYScatter.LineWidth = 2;
-
-                var mvvZScatter = mvvControl.Plot.Add.Scatter(_timeStamps.ToArray(), _mvvZData.ToArray());
-                mvvZScatter.LegendText = "Fz mV/V";
-                mvvZScatter.Color = ScottPlot.Color.FromHex("#95E1D3");
-                mvvZScatter.LineWidth = 2;
-
-                var mvvMxScatter = mvvControl.Plot.Add.Scatter(_timeStamps.ToArray(), _mvvMxData.ToArray());
-                mvvMxScatter.LegendText = "Mx mV/V";
-                mvvMxScatter.Color = ScottPlot.Color.FromHex("#FFD93D");
-                mvvMxScatter.LineWidth = 2;
-
-                var mvvMyScatter = mvvControl.Plot.Add.Scatter(_timeStamps.ToArray(), _mvvMyData.ToArray());
-                mvvMyScatter.LegendText = "My mV/V";
-                mvvMyScatter.Color = ScottPlot.Color.FromHex("#6BCB77");
-                mvvMyScatter.LineWidth = 2;
-
-                var mvvMzScatter = mvvControl.Plot.Add.Scatter(_timeStamps.ToArray(), _mvvMzData.ToArray());
-                mvvMzScatter.LegendText = "Mz mV/V";
-                mvvMzScatter.Color = ScottPlot.Color.FromHex("#4D96FF");
-                mvvMzScatter.LineWidth = 2;
-
-                mvvControl.Plot.ShowLegend(Alignment.UpperRight);
-            }
-
-            mvvControl.Plot.Axes.AutoScale();
-            mvvControl.Refresh();
+                _timeStamps.Zip(_mvvXData, (x, y) => (x, y)).ToList(),
+                _timeStamps.Zip(_mvvYData, (x, y) => (x, y)).ToList(),
+                _timeStamps.Zip(_mvvZData, (x, y) => (x, y)).ToList(),
+                _timeStamps.Zip(_mvvMxData, (x, y) => (x, y)).ToList(),
+                _timeStamps.Zip(_mvvMyData, (x, y) => (x, y)).ToList(),
+                _timeStamps.Zip(_mvvMzData, (x, y) => (x, y)).ToList()
+            };
         }
     }
 }
