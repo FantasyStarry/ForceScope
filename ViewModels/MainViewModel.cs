@@ -353,7 +353,7 @@ namespace ForceScope.ViewModels
             _isRefreshing = false;
             
             // 分离帧同步
-            Application.Current.Dispatcher.BeginInvoke(new Action(DetachRendering));
+            _ = Application.Current.Dispatcher.BeginInvoke(new Action(DetachRendering));
         }
 
         private async Task LoadDecimalConfigAsync()
@@ -421,7 +421,7 @@ namespace ForceScope.ViewModels
             // 确保帧同步已启动
             if (!_renderingAttached)
             {
-                Application.Current.Dispatcher.BeginInvoke(new Action(AttachRendering));
+                _ = Application.Current.Dispatcher.BeginInvoke(new Action(AttachRendering));
             }
         }
         
