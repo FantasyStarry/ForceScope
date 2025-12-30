@@ -49,6 +49,7 @@ namespace ForceScope.ViewModels
         private double[] _mvvMyArray = Array.Empty<double>();
         private double[] _mvvMzArray = Array.Empty<double>();
         private double[] _timeArray = Array.Empty<double>();
+        private bool _arraysNeedUpdate = false;
         
         // 数据缓冲区 - 后台线程写入，UI线程读取
         private volatile bool _hasNewData = false;
@@ -464,6 +465,9 @@ namespace ForceScope.ViewModels
             }
             LastErrorMessage = string.Empty;
             UpdateChartData();
+            
+            // 触发图表更新事件（UI线程上直接调用）
+            ChartsUpdated?.Invoke(this, EventArgs.Empty);
         }
 
         #endregion
@@ -492,21 +496,17 @@ namespace ForceScope.ViewModels
 
         private void UpdateChartData()
         {
-            // 添加时间戳
             double elapsedSeconds = (DateTime.Now - _startTime).TotalSeconds;
             _timeStamps.Enqueue(elapsedSeconds);
 
-            // 添加力值数据
             _forceXData.Enqueue(SensorChannels[0].Value);
             _forceYData.Enqueue(SensorChannels[1].Value);
             _forceZData.Enqueue(SensorChannels[2].Value);
 
-            // 添加扭矩数据
             _torqueXData.Enqueue(SensorChannels[3].Value);
             _torqueYData.Enqueue(SensorChannels[4].Value);
             _torqueZData.Enqueue(SensorChannels[5].Value);
 
-            // 添加mV/V数据
             _mvvXData.Enqueue(SensorChannels[0].MvPerV);
             _mvvYData.Enqueue(SensorChannels[1].MvPerV);
             _mvvZData.Enqueue(SensorChannels[2].MvPerV);
@@ -514,7 +514,6 @@ namespace ForceScope.ViewModels
             _mvvMyData.Enqueue(SensorChannels[4].MvPerV);
             _mvvMzData.Enqueue(SensorChannels[5].MvPerV);
 
-            // 按时间窗口移除过期数据（Queue.Dequeue是O(1)操作）
             double cutoffTime = elapsedSeconds - _timeWindowSeconds;
             while (_timeStamps.Count > 0 && _timeStamps.Peek() < cutoffTime)
             {
@@ -533,18 +532,13 @@ namespace ForceScope.ViewModels
                 _mvvMzData.Dequeue();
             }
 
-            // 更新预分配数组（避免每次创建新列表）
-            UpdateCachedArrays();
-
-            // 触发图表更新事件
-            ChartsUpdated?.Invoke(this, EventArgs.Empty);
+            _arraysNeedUpdate = true;
         }
         
         private void UpdateCachedArrays()
         {
             int count = _timeStamps.Count;
             
-            // 仅当大小变化时重新分配数组
             if (_timeArray.Length != count)
             {
                 _timeArray = new double[count];
@@ -562,7 +556,6 @@ namespace ForceScope.ViewModels
                 _mvvMzArray = new double[count];
             }
             
-            // 复制数据到数组
             _timeStamps.CopyTo(_timeArray, 0);
             _forceXData.CopyTo(_forceXArray, 0);
             _forceYData.CopyTo(_forceYArray, 0);
@@ -576,29 +569,28 @@ namespace ForceScope.ViewModels
             _mvvMxData.CopyTo(_mvvMxArray, 0);
             _mvvMyData.CopyTo(_mvvMyArray, 0);
             _mvvMzData.CopyTo(_mvvMzArray, 0);
+            
+            _arraysNeedUpdate = false;
         }
 
-        /// <summary>
-        /// 获取力值图表数据（用于UI绑定）- 返回预缓存的数组引用
-        /// </summary>
         public (double[] time, double[] fx, double[] fy, double[] fz) GetForceChartDataArrays()
         {
+            if (_arraysNeedUpdate)
+                UpdateCachedArrays();
             return (_timeArray, _forceXArray, _forceYArray, _forceZArray);
         }
 
-        /// <summary>
-        /// 获取扭矩图表数据（用于UI绑定）- 返回预缓存的数组引用
-        /// </summary>
         public (double[] time, double[] mx, double[] my, double[] mz) GetTorqueChartDataArrays()
         {
+            if (_arraysNeedUpdate)
+                UpdateCachedArrays();
             return (_timeArray, _torqueXArray, _torqueYArray, _torqueZArray);
         }
 
-        /// <summary>
-        /// 获取mV/V图表数据（用于UI绑定）- 返回预缓存的数组引用
-        /// </summary>
         public (double[] time, double[] fx, double[] fy, double[] fz, double[] mx, double[] my, double[] mz) GetMvVChartDataArrays()
         {
+            if (_arraysNeedUpdate)
+                UpdateCachedArrays();
             return (_timeArray, _mvvXArray, _mvvYArray, _mvvZArray, _mvvMxArray, _mvvMyArray, _mvvMzArray);
         }
 

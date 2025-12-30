@@ -5,7 +5,9 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              mc:Ignorable="d" 
              d:DesignHeight="300" d:DesignWidth="500"
-             Background="{StaticResource DarkBackgroundBrush}">
+             Background="{StaticResource DarkBackgroundBrush}"
+             SnapsToDevicePixels="True"
+             UseLayoutRounding="True">
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
@@ -36,7 +38,8 @@
                 
                 <!-- 数据绘制区域 -->
                 <Canvas x:Name="DataCanvas" 
-                        Background="Transparent"/>
+                        Background="Transparent"
+                        CacheMode="BitmapCache"/>
                 
                 <!-- 坐标轴和标签 -->
                 <Canvas x:Name="AxisCanvas" 

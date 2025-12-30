@@ -103,8 +103,15 @@ namespace ForceScope.Controls
             {
                 Stroke = brush,
                 StrokeThickness = lineWidth,
-                Points = new PointCollection()
+                Points = new PointCollection(),
+                StrokeLineJoin = PenLineJoin.Round, // 优化线条连接，减少锯齿
+                StrokeStartLineCap = PenLineCap.Round,
+                StrokeEndLineCap = PenLineCap.Round
             };
+            
+            // 启用硬件加速提示
+            RenderOptions.SetEdgeMode(polyline, EdgeMode.Aliased);
+            
             _dataPolylines.Add(polyline);
             DataCanvas.Children.Add(polyline);
             
@@ -124,6 +131,7 @@ namespace ForceScope.Controls
             if (yDataArrays == null || yDataArrays.Length != _series.Count || xData == null)
                 return;
 
+            // 批量更新引用
             for (int i = 0; i < _series.Count; i++)
             {
                 _series[i].XData = xData;
@@ -179,15 +187,20 @@ namespace ForceScope.Controls
             {
                 if (s.XData.Length == 0) continue;
                 
-                for (int i = 0; i < s.XData.Length; i++)
+                var xData = s.XData;
+                var yData = s.YData;
+                
+                for (int i = 0; i < xData.Length; i++)
                 {
-                    if (s.XData[i] < _minX) _minX = s.XData[i];
-                    if (s.XData[i] > _maxX) _maxX = s.XData[i];
+                    double xVal = xData[i];
+                    if (xVal < _minX) _minX = xVal;
+                    if (xVal > _maxX) _maxX = xVal;
                 }
-                for (int i = 0; i < s.YData.Length; i++)
+                for (int i = 0; i < yData.Length; i++)
                 {
-                    if (s.YData[i] < _minY) _minY = s.YData[i];
-                    if (s.YData[i] > _maxY) _maxY = s.YData[i];
+                    double yVal = yData[i];
+                    if (yVal < _minY) _minY = yVal;
+                    if (yVal > _maxY) _maxY = yVal;
                 }
             }
 
@@ -314,10 +327,14 @@ namespace ForceScope.Controls
             double chartWidth = ActualWidth - MARGIN_LEFT - MARGIN_RIGHT;
             double chartHeight = ActualHeight - MARGIN_TOP - MARGIN_BOTTOM;
 
+            double yStep = (_maxY - _minY) / GRID_LINE_COUNT;
+            double xStep = (_maxX - _minX) / GRID_LINE_COUNT;
+
             for (int i = 0; i <= GRID_LINE_COUNT; i++)
             {
                 double y = MARGIN_TOP + (chartHeight * i / GRID_LINE_COUNT);
-                double value = _maxY - ((_maxY - _minY) * i / GRID_LINE_COUNT);
+                double value = _maxY - (yStep * i);
+                
                 _yLabels[i].Text = ((int)Math.Round(value)).ToString();
                 Canvas.SetLeft(_yLabels[i], 0);
                 Canvas.SetTop(_yLabels[i], y - 7);
@@ -326,7 +343,8 @@ namespace ForceScope.Controls
             for (int i = 0; i <= GRID_LINE_COUNT; i++)
             {
                 double x = MARGIN_LEFT + (chartWidth * i / GRID_LINE_COUNT);
-                double value = _minX + ((_maxX - _minX) * i / GRID_LINE_COUNT);
+                double value = _minX + (xStep * i);
+                
                 _xLabels[i].Text = value.ToString("F1");
                 Canvas.SetLeft(_xLabels[i], x - 30);
                 Canvas.SetTop(_xLabels[i], MARGIN_TOP + chartHeight + 5);
@@ -353,6 +371,9 @@ namespace ForceScope.Controls
             double chartHeight = ActualHeight - MARGIN_TOP - MARGIN_BOTTOM;
             double xRange = _maxX - _minX;
             double yRange = _maxY - _minY;
+            
+            double xScale = chartWidth / xRange;
+            double yScale = chartHeight / yRange;
 
             for (int s = 0; s < _series.Count && s < _dataPolylines.Count; s++)
             {
@@ -368,16 +389,20 @@ namespace ForceScope.Controls
                 var points = polyline.Points;
                 int dataCount = series.XData.Length;
                 
-                // 重用PointCollection中的点
+                // 如果点数变化，调整集合大小
                 while (points.Count > dataCount)
                     points.RemoveAt(points.Count - 1);
                 while (points.Count < dataCount)
                     points.Add(new Point());
 
+                // 优化：直接更新点坐标
+                var xData = series.XData;
+                var yData = series.YData;
+                
                 for (int i = 0; i < dataCount; i++)
                 {
-                    double x = MARGIN_LEFT + ((series.XData[i] - _minX) / xRange) * chartWidth;
-                    double y = MARGIN_TOP + chartHeight - ((series.YData[i] - _minY) / yRange) * chartHeight;
+                    double x = MARGIN_LEFT + ((xData[i] - _minX) * xScale);
+                    double y = MARGIN_TOP + chartHeight - ((yData[i] - _minY) * yScale);
                     points[i] = new Point(x, y);
                 }
             }
