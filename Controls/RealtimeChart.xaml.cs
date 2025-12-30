@@ -5,9 +5,6 @@ using System.Windows.Shapes;
 
 namespace ForceScope.Controls
 {
-    /// <summary>
-    /// 实时曲线图控件
-    /// </summary>
     public partial class RealtimeChart : UserControl
     {
         public static readonly DependencyProperty TitleProperty =
@@ -30,6 +27,28 @@ namespace ForceScope.Controls
 
         private readonly List<ChartSeries> _series = new();
         private double _minX, _maxX, _minY, _maxY;
+        
+        // 缓存的UI元素，避免重复创建
+        private readonly List<Line> _gridLinesH = new();
+        private readonly List<Line> _gridLinesV = new();
+        private readonly List<TextBlock> _yLabels = new();
+        private readonly List<TextBlock> _xLabels = new();
+        private TextBlock? _xAxisLabel;
+        private TextBlock? _yAxisLabel;
+        private readonly List<Polyline> _dataPolylines = new();
+        private bool _gridInitialized = false;
+        
+        // 缓存画刷
+        private static readonly SolidColorBrush GridBrush = new(Color.FromRgb(0x30, 0x36, 0x3D));
+        private static readonly SolidColorBrush TextBrush = new(Color.FromRgb(0x8B, 0x94, 0x9E));
+        private static readonly SolidColorBrush LegendTextBrush = new(Color.FromRgb(0xE6, 0xED, 0xF3));
+        
+        static RealtimeChart()
+        {
+            GridBrush.Freeze();
+            TextBrush.Freeze();
+            LegendTextBrush.Freeze();
+        }
 
         public RealtimeChart()
         {
@@ -63,65 +82,80 @@ namespace ForceScope.Controls
             }
         }
 
-        /// <summary>
-        /// 添加数据系列
-        /// </summary>
         public void AddSeries(string name, Color color, double lineWidth = 2)
         {
+            var brush = new SolidColorBrush(color);
+            brush.Freeze();
+            
             var series = new ChartSeries
             {
                 Name = name,
                 Color = color,
+                Brush = brush,
                 LineWidth = lineWidth,
-                XData = new List<double>(),
-                YData = new List<double>()
+                XData = Array.Empty<double>(),
+                YData = Array.Empty<double>()
             };
             _series.Add(series);
+            
+            // 预创建Polyline
+            var polyline = new Polyline
+            {
+                Stroke = brush,
+                StrokeThickness = lineWidth,
+                Points = new PointCollection()
+            };
+            _dataPolylines.Add(polyline);
+            DataCanvas.Children.Add(polyline);
+            
             UpdateLegend();
         }
 
-        /// <summary>
-        /// 清除所有系列
-        /// </summary>
         public void ClearSeries()
         {
             _series.Clear();
+            _dataPolylines.Clear();
             DataCanvas.Children.Clear();
             UpdateLegend();
         }
 
-        /// <summary>
-        /// 更新图表数据
-        /// </summary>
+        public void UpdateDataArrays(double[] xData, double[][] yDataArrays)
+        {
+            if (yDataArrays == null || yDataArrays.Length != _series.Count || xData == null)
+                return;
+
+            for (int i = 0; i < _series.Count; i++)
+            {
+                _series[i].XData = xData;
+                _series[i].YData = yDataArrays[i];
+            }
+
+            CalculateDataRange();
+            Render();
+        }
+
         public void UpdateData(List<(double x, double y)>[] seriesData)
         {
             if (seriesData == null || seriesData.Length != _series.Count)
                 return;
 
-            // 更新数据
             for (int i = 0; i < _series.Count; i++)
             {
-                _series[i].XData = seriesData[i].Select(p => p.x).ToList();
-                _series[i].YData = seriesData[i].Select(p => p.y).ToList();
+                _series[i].XData = seriesData[i].Select(p => p.x).ToArray();
+                _series[i].YData = seriesData[i].Select(p => p.y).ToArray();
             }
 
-            // 计算数据范围
             CalculateDataRange();
-
-            // 重绘图表
             Render();
         }
 
-        /// <summary>
-        /// 便捷方法：更新单系列数据
-        /// </summary>
         public void UpdateData(double[] xData, double[] yData, int seriesIndex = 0)
         {
             if (seriesIndex >= _series.Count || xData == null || yData == null)
                 return;
 
-            _series[seriesIndex].XData = xData.ToList();
-            _series[seriesIndex].YData = yData.ToList();
+            _series[seriesIndex].XData = xData;
+            _series[seriesIndex].YData = yData;
 
             CalculateDataRange();
             Render();
@@ -129,19 +163,34 @@ namespace ForceScope.Controls
 
         private void CalculateDataRange()
         {
-            if (_series.Count == 0 || _series.All(s => s.XData.Count == 0))
+            if (_series.Count == 0 || _series.All(s => s.XData.Length == 0))
             {
                 _minX = 0; _maxX = 10;
                 _minY = -1; _maxY = 1;
                 return;
             }
 
-            _minX = _series.SelectMany(s => s.XData).Min();
-            _maxX = _series.SelectMany(s => s.XData).Max();
-            _minY = _series.SelectMany(s => s.YData).Min();
-            _maxY = _series.SelectMany(s => s.YData).Max();
+            _minX = double.MaxValue;
+            _maxX = double.MinValue;
+            _minY = double.MaxValue;
+            _maxY = double.MinValue;
+            
+            foreach (var s in _series)
+            {
+                if (s.XData.Length == 0) continue;
+                
+                for (int i = 0; i < s.XData.Length; i++)
+                {
+                    if (s.XData[i] < _minX) _minX = s.XData[i];
+                    if (s.XData[i] > _maxX) _maxX = s.XData[i];
+                }
+                for (int i = 0; i < s.YData.Length; i++)
+                {
+                    if (s.YData[i] < _minY) _minY = s.YData[i];
+                    if (s.YData[i] > _maxY) _maxY = s.YData[i];
+                }
+            }
 
-            // 添加边距
             double xRange = _maxX - _minX;
             double yRange = _maxY - _minY;
 
@@ -159,152 +208,178 @@ namespace ForceScope.Controls
             if (ActualWidth < 10 || ActualHeight < 10)
                 return;
 
-            DrawGrid();
-            DrawAxes();
-            DrawData();
+            EnsureGridInitialized();
+            UpdateGrid();
+            UpdateAxes();
+            UpdateDataLines();
         }
 
-        private void DrawGrid()
+        private void EnsureGridInitialized()
         {
-            GridCanvas.Children.Clear();
-
-            double chartWidth = ActualWidth - MARGIN_LEFT - MARGIN_RIGHT;
-            double chartHeight = ActualHeight - MARGIN_TOP - MARGIN_BOTTOM;
-
-            // 绘制横向网格线
+            if (_gridInitialized) return;
+            
+            // 创建横向网格线
             for (int i = 0; i <= GRID_LINE_COUNT; i++)
             {
-                double y = MARGIN_TOP + (chartHeight * i / GRID_LINE_COUNT);
-                var line = new Line
-                {
-                    X1 = MARGIN_LEFT,
-                    Y1 = y,
-                    X2 = MARGIN_LEFT + chartWidth,
-                    Y2 = y,
-                    Stroke = new SolidColorBrush(Color.FromRgb(0x30, 0x36, 0x3D)),
-                    StrokeThickness = 1
-                };
+                var line = new Line { Stroke = GridBrush, StrokeThickness = 1 };
+                _gridLinesH.Add(line);
                 GridCanvas.Children.Add(line);
             }
-
-            // 绘制纵向网格线
+            
+            // 创建纵向网格线
             for (int i = 0; i <= GRID_LINE_COUNT; i++)
             {
-                double x = MARGIN_LEFT + (chartWidth * i / GRID_LINE_COUNT);
-                var line = new Line
-                {
-                    X1 = x,
-                    Y1 = MARGIN_TOP,
-                    X2 = x,
-                    Y2 = MARGIN_TOP + chartHeight,
-                    Stroke = new SolidColorBrush(Color.FromRgb(0x30, 0x36, 0x3D)),
-                    StrokeThickness = 1
-                };
+                var line = new Line { Stroke = GridBrush, StrokeThickness = 1 };
+                _gridLinesV.Add(line);
                 GridCanvas.Children.Add(line);
             }
-        }
-
-        private void DrawAxes()
-        {
-            AxisCanvas.Children.Clear();
-
-            double chartWidth = ActualWidth - MARGIN_LEFT - MARGIN_RIGHT;
-            double chartHeight = ActualHeight - MARGIN_TOP - MARGIN_BOTTOM;
-
-            var axisColor = new SolidColorBrush(Color.FromRgb(0x8B, 0x94, 0x9E));
-            var textColor = new SolidColorBrush(Color.FromRgb(0x8B, 0x94, 0x9E));
-
-            // Y轴刻度和标签
+            
+            // 创建Y轴标签
             for (int i = 0; i <= GRID_LINE_COUNT; i++)
             {
-                double y = MARGIN_TOP + (chartHeight * i / GRID_LINE_COUNT);
-                double value = _maxY - ((_maxY - _minY) * i / GRID_LINE_COUNT);
-
                 var label = new TextBlock
                 {
-                    Text = ((int)Math.Round(value)).ToString(),
-                    Foreground = textColor,
+                    Foreground = TextBrush,
                     FontSize = 10,
                     TextAlignment = TextAlignment.Right,
                     Width = MARGIN_LEFT - 10
                 };
-                Canvas.SetLeft(label, 0);
-                Canvas.SetTop(label, y - 7);
+                _yLabels.Add(label);
                 AxisCanvas.Children.Add(label);
             }
-
-            // X轴刻度和标签
+            
+            // 创建X轴标签
             for (int i = 0; i <= GRID_LINE_COUNT; i++)
             {
-                double x = MARGIN_LEFT + (chartWidth * i / GRID_LINE_COUNT);
-                double value = _minX + ((_maxX - _minX) * i / GRID_LINE_COUNT);
-
                 var label = new TextBlock
                 {
-                    Text = value.ToString("F1"),
-                    Foreground = textColor,
+                    Foreground = TextBrush,
                     FontSize = 10,
                     TextAlignment = TextAlignment.Center,
                     Width = 60
                 };
-                Canvas.SetLeft(label, x - 30);
-                Canvas.SetTop(label, MARGIN_TOP + chartHeight + 5);
+                _xLabels.Add(label);
                 AxisCanvas.Children.Add(label);
             }
-
-            // X轴标签
-            var xLabel = new TextBlock
+            
+            // 创建轴标签
+            _xAxisLabel = new TextBlock
             {
                 Text = XLabel,
-                Foreground = textColor,
+                Foreground = TextBrush,
                 FontSize = 12,
                 FontWeight = FontWeights.SemiBold
             };
-            Canvas.SetLeft(xLabel, MARGIN_LEFT + chartWidth / 2 - 30);
-            Canvas.SetTop(xLabel, ActualHeight - 20);
-            AxisCanvas.Children.Add(xLabel);
-
-            // Y轴标签
-            var yLabel = new TextBlock
+            AxisCanvas.Children.Add(_xAxisLabel);
+            
+            _yAxisLabel = new TextBlock
             {
                 Text = YLabel,
-                Foreground = textColor,
+                Foreground = TextBrush,
                 FontSize = 12,
                 FontWeight = FontWeights.SemiBold,
                 RenderTransform = new RotateTransform(-90)
             };
-            Canvas.SetLeft(yLabel, 15);
-            Canvas.SetTop(yLabel, MARGIN_TOP + chartHeight / 2 + 30);
-            AxisCanvas.Children.Add(yLabel);
+            AxisCanvas.Children.Add(_yAxisLabel);
+            
+            _gridInitialized = true;
         }
 
-        private void DrawData()
+        private void UpdateGrid()
         {
-            DataCanvas.Children.Clear();
-
             double chartWidth = ActualWidth - MARGIN_LEFT - MARGIN_RIGHT;
             double chartHeight = ActualHeight - MARGIN_TOP - MARGIN_BOTTOM;
 
-            foreach (var series in _series)
+            for (int i = 0; i <= GRID_LINE_COUNT; i++)
             {
-                if (series.XData.Count < 2)
+                double y = MARGIN_TOP + (chartHeight * i / GRID_LINE_COUNT);
+                _gridLinesH[i].X1 = MARGIN_LEFT;
+                _gridLinesH[i].Y1 = y;
+                _gridLinesH[i].X2 = MARGIN_LEFT + chartWidth;
+                _gridLinesH[i].Y2 = y;
+            }
+
+            for (int i = 0; i <= GRID_LINE_COUNT; i++)
+            {
+                double x = MARGIN_LEFT + (chartWidth * i / GRID_LINE_COUNT);
+                _gridLinesV[i].X1 = x;
+                _gridLinesV[i].Y1 = MARGIN_TOP;
+                _gridLinesV[i].X2 = x;
+                _gridLinesV[i].Y2 = MARGIN_TOP + chartHeight;
+            }
+        }
+
+        private void UpdateAxes()
+        {
+            double chartWidth = ActualWidth - MARGIN_LEFT - MARGIN_RIGHT;
+            double chartHeight = ActualHeight - MARGIN_TOP - MARGIN_BOTTOM;
+
+            for (int i = 0; i <= GRID_LINE_COUNT; i++)
+            {
+                double y = MARGIN_TOP + (chartHeight * i / GRID_LINE_COUNT);
+                double value = _maxY - ((_maxY - _minY) * i / GRID_LINE_COUNT);
+                _yLabels[i].Text = ((int)Math.Round(value)).ToString();
+                Canvas.SetLeft(_yLabels[i], 0);
+                Canvas.SetTop(_yLabels[i], y - 7);
+            }
+
+            for (int i = 0; i <= GRID_LINE_COUNT; i++)
+            {
+                double x = MARGIN_LEFT + (chartWidth * i / GRID_LINE_COUNT);
+                double value = _minX + ((_maxX - _minX) * i / GRID_LINE_COUNT);
+                _xLabels[i].Text = value.ToString("F1");
+                Canvas.SetLeft(_xLabels[i], x - 30);
+                Canvas.SetTop(_xLabels[i], MARGIN_TOP + chartHeight + 5);
+            }
+
+            if (_xAxisLabel != null)
+            {
+                _xAxisLabel.Text = XLabel;
+                Canvas.SetLeft(_xAxisLabel, MARGIN_LEFT + chartWidth / 2 - 30);
+                Canvas.SetTop(_xAxisLabel, ActualHeight - 20);
+            }
+
+            if (_yAxisLabel != null)
+            {
+                _yAxisLabel.Text = YLabel;
+                Canvas.SetLeft(_yAxisLabel, 15);
+                Canvas.SetTop(_yAxisLabel, MARGIN_TOP + chartHeight / 2 + 30);
+            }
+        }
+
+        private void UpdateDataLines()
+        {
+            double chartWidth = ActualWidth - MARGIN_LEFT - MARGIN_RIGHT;
+            double chartHeight = ActualHeight - MARGIN_TOP - MARGIN_BOTTOM;
+            double xRange = _maxX - _minX;
+            double yRange = _maxY - _minY;
+
+            for (int s = 0; s < _series.Count && s < _dataPolylines.Count; s++)
+            {
+                var series = _series[s];
+                var polyline = _dataPolylines[s];
+                
+                if (series.XData.Length < 2)
+                {
+                    polyline.Points.Clear();
                     continue;
-
-                var polyline = new Polyline
-                {
-                    Stroke = new SolidColorBrush(series.Color),
-                    StrokeThickness = series.LineWidth,
-                    Points = new PointCollection()
-                };
-
-                for (int i = 0; i < series.XData.Count; i++)
-                {
-                    double x = MARGIN_LEFT + ((series.XData[i] - _minX) / (_maxX - _minX)) * chartWidth;
-                    double y = MARGIN_TOP + chartHeight - ((series.YData[i] - _minY) / (_maxY - _minY)) * chartHeight;
-                    polyline.Points.Add(new Point(x, y));
                 }
 
-                DataCanvas.Children.Add(polyline);
+                var points = polyline.Points;
+                int dataCount = series.XData.Length;
+                
+                // 重用PointCollection中的点
+                while (points.Count > dataCount)
+                    points.RemoveAt(points.Count - 1);
+                while (points.Count < dataCount)
+                    points.Add(new Point());
+
+                for (int i = 0; i < dataCount; i++)
+                {
+                    double x = MARGIN_LEFT + ((series.XData[i] - _minX) / xRange) * chartWidth;
+                    double y = MARGIN_TOP + chartHeight - ((series.YData[i] - _minY) / yRange) * chartHeight;
+                    points[i] = new Point(x, y);
+                }
             }
         }
 
@@ -324,7 +399,7 @@ namespace ForceScope.Controls
                 {
                     Width = 20,
                     Height = 3,
-                    Fill = new SolidColorBrush(series.Color),
+                    Fill = series.Brush,
                     VerticalAlignment = VerticalAlignment.Center,
                     Margin = new Thickness(0, 0, 5, 0)
                 };
@@ -332,7 +407,7 @@ namespace ForceScope.Controls
                 var nameText = new TextBlock
                 {
                     Text = series.Name,
-                    Foreground = new SolidColorBrush(Color.FromRgb(0xE6, 0xED, 0xF3)),
+                    Foreground = LegendTextBrush,
                     FontSize = 11,
                     VerticalAlignment = VerticalAlignment.Center
                 };
@@ -352,9 +427,10 @@ namespace ForceScope.Controls
         {
             public string Name { get; set; } = string.Empty;
             public Color Color { get; set; }
+            public SolidColorBrush Brush { get; set; } = null!;
             public double LineWidth { get; set; }
-            public List<double> XData { get; set; } = new();
-            public List<double> YData { get; set; } = new();
+            public double[] XData { get; set; } = Array.Empty<double>();
+            public double[] YData { get; set; } = Array.Empty<double>();
         }
     }
 }

@@ -347,125 +347,71 @@
                                                FontSize="12"/>
                                 </Border>
 
-                                <!-- 数据表格 -->
+                                <!-- 数据表格 - 使用轻量级ItemsControl替代DataGrid -->
                                 <Border Background="{StaticResource DarkBackgroundBrush}"
                                         BorderBrush="{StaticResource BorderBrush}"
                                         BorderThickness="1"
-                                        CornerRadius="5">
-                                    <DataGrid ItemsSource="{Binding SensorChannels}"
-                                              AutoGenerateColumns="False"
-                                              CanUserAddRows="False"
-                                              CanUserDeleteRows="False"
-                                              CanUserResizeRows="False"
-                                              IsReadOnly="True"
-                                              SelectionMode="Single"
-                                              GridLinesVisibility="Horizontal"
-                                              HeadersVisibility="Column"
-                                              Background="Transparent"
-                                              BorderThickness="0"
-                                              RowBackground="{StaticResource CardBackgroundBrush}"
-                                              AlternatingRowBackground="{StaticResource DarkBackgroundBrush}"
-                                              HorizontalGridLinesBrush="{StaticResource BorderBrush}"
-                                              VerticalGridLinesBrush="Transparent">
+                                        CornerRadius="5"
+                                        Padding="5">
+                                    <Grid>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="*"/>
+                                        </Grid.RowDefinitions>
                                         
-                                        <DataGrid.Resources>
-                                            <Style TargetType="DataGridColumnHeader">
-                                                <Setter Property="Background" Value="{StaticResource CardBackgroundBrush}"/>
-                                                <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}"/>
-                                                <Setter Property="FontWeight" Value="SemiBold"/>
-                                                <Setter Property="FontSize" Value="13"/>
-                                                <Setter Property="Padding" Value="10,8"/>
-                                                <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}"/>
-                                                <Setter Property="BorderThickness" Value="0,0,0,2"/>
-                                                <Setter Property="HorizontalContentAlignment" Value="Center"/>
-                                            </Style>
-                                            <Style TargetType="DataGridCell">
-                                                <Setter Property="Background" Value="Transparent"/>
-                                                <Setter Property="BorderThickness" Value="0"/>
-                                                <Setter Property="Padding" Value="10,6"/>
-                                                <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}"/>
-                                                <Setter Property="Template">
-                                                    <Setter.Value>
-                                                        <ControlTemplate TargetType="DataGridCell">
-                                                            <Border Background="{TemplateBinding Background}"
-                                                                    BorderBrush="{TemplateBinding BorderBrush}"
-                                                                    BorderThickness="{TemplateBinding BorderThickness}"
-                                                                    Padding="{TemplateBinding Padding}">
-                                                                <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Center"/>
-                                                            </Border>
-                                                        </ControlTemplate>
-                                                    </Setter.Value>
-                                                </Setter>
-                                            </Style>
-                                            <Style TargetType="DataGridRow">
-                                                <Setter Property="Background" Value="Transparent"/>
-                                                <Setter Property="Height" Value="36"/>
-                                            </Style>
-                                        </DataGrid.Resources>
-
-                                        <DataGrid.Columns>
-                                            <!-- 通道名称 -->
-                                            <DataGridTextColumn Header="通道" 
-                                                                Binding="{Binding ChannelName}"
-                                                                Width="50">
-                                                <DataGridTextColumn.ElementStyle>
-                                                    <Style TargetType="TextBlock">
-                                                        <Setter Property="FontWeight" Value="SemiBold"/>
-                                                        <Setter Property="FontSize" Value="13"/>
-                                                        <Setter Property="Foreground" Value="{StaticResource AccentBrush}"/>
-                                                        <Setter Property="HorizontalAlignment" Value="Center"/>
-                                                    </Style>
-                                                </DataGridTextColumn.ElementStyle>
-                                            </DataGridTextColumn>
-
-                                            <!-- 数值 -->
-                                            <DataGridTextColumn Header="数值" 
-                                                                Width="80">
-                                                <DataGridTextColumn.Binding>
-                                                    <Binding Path="Value" StringFormat="{}{0:F2}"/>
-                                                </DataGridTextColumn.Binding>
-                                                <DataGridTextColumn.ElementStyle>
-                                                    <Style TargetType="TextBlock">
-                                                        <Setter Property="FontFamily" Value="Consolas"/>
-                                                        <Setter Property="FontSize" Value="14"/>
-                                                        <Setter Property="FontWeight" Value="Bold"/>
-                                                        <Setter Property="Foreground" Value="#00E5FF"/>
-                                                        <Setter Property="HorizontalAlignment" Value="Center"/>
-                                                    </Style>
-                                                </DataGridTextColumn.ElementStyle>
-                                            </DataGridTextColumn>
-
-                                            <!-- 单位 -->
-                                            <DataGridTextColumn Header="单位" 
-                                                                Binding="{Binding Unit}"
-                                                                Width="55">
-                                                <DataGridTextColumn.ElementStyle>
-                                                    <Style TargetType="TextBlock">
-                                                        <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}"/>
-                                                        <Setter Property="FontSize" Value="11"/>
-                                                        <Setter Property="HorizontalAlignment" Value="Center"/>
-                                                    </Style>
-                                                </DataGridTextColumn.ElementStyle>
-                                            </DataGridTextColumn>
-
-                                            <!-- mV/V值 -->
-                                            <DataGridTextColumn Header="mV/V" 
-                                                                Width="*">
-                                                <DataGridTextColumn.Binding>
-                                                    <Binding Path="MvPerV" StringFormat="{}{0:F0}"/>
-                                                </DataGridTextColumn.Binding>
-                                                <DataGridTextColumn.ElementStyle>
-                                                    <Style TargetType="TextBlock">
-                                                        <Setter Property="FontFamily" Value="Consolas"/>
-                                                        <Setter Property="FontSize" Value="13"/>
-                                                        <Setter Property="FontWeight" Value="SemiBold"/>
-                                                        <Setter Property="Foreground" Value="#76FF03"/>
-                                                        <Setter Property="HorizontalAlignment" Value="Center"/>
-                                                    </Style>
-                                                </DataGridTextColumn.ElementStyle>
-                                            </DataGridTextColumn>
-                                        </DataGrid.Columns>
-                                    </DataGrid>
+                                        <!-- 表头 -->
+                                        <Grid Grid.Row="0" Margin="0,0,0,5">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="50"/>
+                                                <ColumnDefinition Width="80"/>
+                                                <ColumnDefinition Width="55"/>
+                                                <ColumnDefinition Width="*"/>
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Grid.Column="0" Text="通道" FontWeight="SemiBold" FontSize="13" 
+                                                       Foreground="{StaticResource TextPrimaryBrush}" HorizontalAlignment="Center"/>
+                                            <TextBlock Grid.Column="1" Text="数值" FontWeight="SemiBold" FontSize="13" 
+                                                       Foreground="{StaticResource TextPrimaryBrush}" HorizontalAlignment="Center"/>
+                                            <TextBlock Grid.Column="2" Text="单位" FontWeight="SemiBold" FontSize="13" 
+                                                       Foreground="{StaticResource TextPrimaryBrush}" HorizontalAlignment="Center"/>
+                                            <TextBlock Grid.Column="3" Text="mV/V" FontWeight="SemiBold" FontSize="13" 
+                                                       Foreground="{StaticResource TextPrimaryBrush}" HorizontalAlignment="Center"/>
+                                        </Grid>
+                                        
+                                        <!-- 数据行 -->
+                                        <ItemsControl Grid.Row="1" ItemsSource="{Binding SensorChannels}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Border Background="{StaticResource CardBackgroundBrush}" 
+                                                            CornerRadius="3" Margin="0,1" Padding="0,8">
+                                                        <Grid>
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="50"/>
+                                                                <ColumnDefinition Width="80"/>
+                                                                <ColumnDefinition Width="55"/>
+                                                                <ColumnDefinition Width="*"/>
+                                                            </Grid.ColumnDefinitions>
+                                                            <TextBlock Grid.Column="0" Text="{Binding ChannelName, Mode=OneTime}" 
+                                                                       FontWeight="SemiBold" FontSize="13" 
+                                                                       Foreground="{StaticResource AccentBrush}" 
+                                                                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                            <TextBlock Grid.Column="1" Text="{Binding ValueDisplay, Mode=OneWay}" 
+                                                                       FontFamily="Consolas" FontSize="14" FontWeight="Bold" 
+                                                                       Foreground="#00E5FF" 
+                                                                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                            <TextBlock Grid.Column="2" Text="{Binding Unit, Mode=OneTime}" 
+                                                                       FontSize="11" 
+                                                                       Foreground="{StaticResource TextSecondaryBrush}" 
+                                                                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                            <TextBlock Grid.Column="3" Text="{Binding MvPerVDisplay, Mode=OneWay}" 
+                                                                       FontFamily="Consolas" FontSize="13" FontWeight="SemiBold" 
+                                                                       Foreground="#76FF03" 
+                                                                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                        </Grid>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </Grid>
                                 </Border>
                             </StackPanel>
                         </ScrollViewer>

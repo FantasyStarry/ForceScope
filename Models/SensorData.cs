@@ -3,9 +3,6 @@ using System.Runtime.CompilerServices;
 
 namespace ForceScope.Models
 {
-    /// <summary>
-    /// 传感器通道数据
-    /// </summary>
     public class SensorChannelData : INotifyPropertyChanged
     {
         private string _channelName = string.Empty;
@@ -14,10 +11,13 @@ namespace ForceScope.Models
         private double _mvPerV;
         private ushort _lAddress;
         private ushort _mvVLAddress;
+        
+        private string? _cachedValueString;
+        private string? _cachedMvPerVString;
+        
+        // 用于批量更新时抑制通知
+        private bool _suppressNotifications = false;
 
-        /// <summary>
-        /// 通道名称 (Fx, Fy, Fz, Mx, My, Mz)
-        /// </summary>
         public string ChannelName
         {
             get => _channelName;
@@ -26,30 +26,32 @@ namespace ForceScope.Models
                 if (_channelName != value)
                 {
                     _channelName = value;
-                    OnPropertyChanged();
+                    if (!_suppressNotifications)
+                        OnPropertyChanged();
                 }
             }
         }
 
-        /// <summary>
-        /// 力值/扭矩值 (经过小数点换算)
-        /// </summary>
         public double Value
         {
             get => _value;
             set
             {
-                if (Math.Abs(_value - value) > 0.000001)
+                if (Math.Abs(_value - value) > 1e-9)
                 {
                     _value = value;
-                    OnPropertyChanged();
+                    _cachedValueString = null;
+                    if (!_suppressNotifications)
+                    {
+                        OnPropertyChanged();
+                        OnPropertyChanged(nameof(ValueDisplay));
+                    }
                 }
             }
         }
+        
+        public string ValueDisplay => _cachedValueString ??= _value.ToString("F0");
 
-        /// <summary>
-        /// 力值单位或扭矩单位
-        /// </summary>
         public string Unit
         {
             get => _unit;
@@ -58,30 +60,32 @@ namespace ForceScope.Models
                 if (_unit != value)
                 {
                     _unit = value;
-                    OnPropertyChanged();
+                    if (!_suppressNotifications)
+                        OnPropertyChanged();
                 }
             }
         }
 
-        /// <summary>
-        /// 原始信号 mV/V
-        /// </summary>
         public double MvPerV
         {
             get => _mvPerV;
             set
             {
-                if (Math.Abs(_mvPerV - value) > 0.000001)
+                if (Math.Abs(_mvPerV - value) > 1e-9)
                 {
                     _mvPerV = value;
-                    OnPropertyChanged();
+                    _cachedMvPerVString = null;
+                    if (!_suppressNotifications)
+                    {
+                        OnPropertyChanged();
+                        OnPropertyChanged(nameof(MvPerVDisplay));
+                    }
                 }
             }
         }
+        
+        public string MvPerVDisplay => _cachedMvPerVString ??= _mvPerV.ToString("F0");
 
-        /// <summary>
-        /// L地址
-        /// </summary>
         public ushort LAddress
         {
             get => _lAddress;
@@ -90,14 +94,12 @@ namespace ForceScope.Models
                 if (_lAddress != value)
                 {
                     _lAddress = value;
-                    OnPropertyChanged();
+                    if (!_suppressNotifications)
+                        OnPropertyChanged();
                 }
             }
         }
 
-        /// <summary>
-        /// mV/V L地址
-        /// </summary>
         public ushort MvVLAddress
         {
             get => _mvVLAddress;
@@ -106,9 +108,44 @@ namespace ForceScope.Models
                 if (_mvVLAddress != value)
                 {
                     _mvVLAddress = value;
-                    OnPropertyChanged();
+                    if (!_suppressNotifications)
+                        OnPropertyChanged();
                 }
             }
+        }
+        
+        /// <summary>
+        /// 批量更新 Value 和 MvPerV，只触发一次通知
+        /// 大幅减少 PropertyChanged 事件数量，提升 UI 性能
+        /// </summary>
+        public void UpdateValues(double value, double mvPerV)
+        {
+            bool valueChanged = Math.Abs(_value - value) > 1e-9;
+            bool mvPerVChanged = Math.Abs(_mvPerV - mvPerV) > 1e-9;
+            
+            if (!valueChanged && !mvPerVChanged)
+                return;
+            
+            // 抑制单独的通知
+            _suppressNotifications = true;
+            
+            if (valueChanged)
+            {
+                _value = value;
+                _cachedValueString = null;
+            }
+            
+            if (mvPerVChanged)
+            {
+                _mvPerV = mvPerV;
+                _cachedMvPerVString = null;
+            }
+            
+            _suppressNotifications = false;
+            
+            // 批量触发一次刷新通知
+            // 使用 null 或 string.Empty 触发所有绑定刷新
+            OnPropertyChanged(string.Empty);
         }
 
         public event PropertyChangedEventHandler? PropertyChanged;
@@ -119,79 +156,21 @@ namespace ForceScope.Models
         }
     }
 
-    /// <summary>
-    /// 传感器实时数据
-    /// </summary>
     public class SensorRealtimeData
     {
-        /// <summary>
-        /// 力值小数点位数 (默认2)
-        /// </summary>
         public int ForceDecimalPlaces { get; set; } = 2;
-
-        /// <summary>
-        /// 扭矩小数点位数 (默认3)
-        /// </summary>
         public int TorqueDecimalPlaces { get; set; } = 3;
-
-        /// <summary>
-        /// x轴力值 (原始寄存器值)
-        /// </summary>
         public int FxRaw { get; set; }
-
-        /// <summary>
-        /// y轴力值 (原始寄存器值)
-        /// </summary>
         public int FyRaw { get; set; }
-
-        /// <summary>
-        /// z轴力值 (原始寄存器值)
-        /// </summary>
         public int FzRaw { get; set; }
-
-        /// <summary>
-        /// x轴扭矩 (原始寄存器值)
-        /// </summary>
         public int MxRaw { get; set; }
-
-        /// <summary>
-        /// y轴扭矩 (原始寄存器值)
-        /// </summary>
         public int MyRaw { get; set; }
-
-        /// <summary>
-        /// z轴扭矩 (原始寄存器值)
-        /// </summary>
         public int MzRaw { get; set; }
-
-        /// <summary>
-        /// Fx mV/V (原始寄存器值)
-        /// </summary>
         public int FxMvVRaw { get; set; }
-
-        /// <summary>
-        /// Fy mV/V (原始寄存器值)
-        /// </summary>
         public int FyMvVRaw { get; set; }
-
-        /// <summary>
-        /// Fz mV/V (原始寄存器值)
-        /// </summary>
         public int FzMvVRaw { get; set; }
-
-        /// <summary>
-        /// Mx mV/V (原始寄存器值)
-        /// </summary>
         public int MxMvVRaw { get; set; }
-
-        /// <summary>
-        /// My mV/V (原始寄存器值)
-        /// </summary>
         public int MyMvVRaw { get; set; }
-
-        /// <summary>
-        /// Mz mV/V (原始寄存器值)
-        /// </summary>
         public int MzMvVRaw { get; set; }
     }
 }

@@ -48,15 +48,20 @@ namespace ForceScope
                 MvVPlotControl.AddSeries("My", Color.FromRgb(0x6B, 0xCB, 0x77), 2);
                 MvVPlotControl.AddSeries("Mz", Color.FromRgb(0x4D, 0x96, 0xFF), 2);
 
-                // 订阅图表更新事件
+                // 订阅图表更新事件 - 使用InvokeAsync避免阻塞
                 viewModel.ChartsUpdated += (s, args) =>
                 {
-                    Dispatcher.Invoke(() =>
+                    Dispatcher.InvokeAsync(() =>
                     {
-                        ForcePlotControl.UpdateData(viewModel.GetForceChartData());
-                        TorquePlotControl.UpdateData(viewModel.GetTorqueChartData());
-                        MvVPlotControl.UpdateData(viewModel.GetMvVChartData());
-                    });
+                        var forceData = viewModel.GetForceChartDataArrays();
+                        ForcePlotControl.UpdateDataArrays(forceData.time, new[] { forceData.fx, forceData.fy, forceData.fz });
+                        
+                        var torqueData = viewModel.GetTorqueChartDataArrays();
+                        TorquePlotControl.UpdateDataArrays(torqueData.time, new[] { torqueData.mx, torqueData.my, torqueData.mz });
+                        
+                        var mvvData = viewModel.GetMvVChartDataArrays();
+                        MvVPlotControl.UpdateDataArrays(mvvData.time, new[] { mvvData.fx, mvvData.fy, mvvData.fz, mvvData.mx, mvvData.my, mvvData.mz });
+                    }, System.Windows.Threading.DispatcherPriority.Render);
                 };
             }
         }

@@ -114,7 +114,6 @@ namespace ForceScope.Services
 
         public async Task<ushort[]> ReadHoldingRegistersAsync(ushort startAddress, ushort numberOfPoints)
         {
-            // 如果正在断开连接或者读取被暂停，直接返回
             if (_isDisconnecting || _isReadingPaused)
                 throw new ModbusException(ModbusErrorType.DeviceNotConnected, "未连接到设备或读取被暂停");
 
@@ -125,7 +124,6 @@ namespace ForceScope.Services
                     if (_serialPort == null || !_serialPort.IsOpen || _isDisconnecting || _isReadingPaused)
                         throw new ModbusException(ModbusErrorType.DeviceNotConnected, "未连接到设备或读取被暂停");
 
-                    // 构建Modbus RTU读保持寄存器请求 (功能码 0x03)
                     byte[] request = new byte[8];
                     request[0] = _slaveAddress;
                     request[1] = 0x03;
@@ -142,23 +140,22 @@ namespace ForceScope.Services
                     _serialPort.DiscardOutBuffer();
                     _serialPort.Write(request, 0, request.Length);
 
-                    Thread.Sleep(AppConstants.Modbus.DefaultReadDelayMs);
-
                     int expectedLength = 3 + numberOfPoints * 2 + 2;
                     byte[] response = new byte[expectedLength];
                     int bytesRead = 0;
-                    int timeout = 0;
                     
-                    while (bytesRead < expectedLength && timeout < AppConstants.Modbus.ResponseTimeoutCount)
+                    var sw = System.Diagnostics.Stopwatch.StartNew();
+                    while (bytesRead < expectedLength && sw.ElapsedMilliseconds < _serialPort.ReadTimeout)
                     {
-                        if (_serialPort.BytesToRead > 0)
+                        int available = _serialPort.BytesToRead;
+                        if (available > 0)
                         {
-                            bytesRead += _serialPort.Read(response, bytesRead, expectedLength - bytesRead);
+                            int toRead = Math.Min(available, expectedLength - bytesRead);
+                            bytesRead += _serialPort.Read(response, bytesRead, toRead);
                         }
-                        else
+                        else if (bytesRead == 0)
                         {
-                            Thread.Sleep(AppConstants.Modbus.ThreadSleepMs);
-                            timeout += 1;
+                            Thread.SpinWait(100);
                         }
                     }
 

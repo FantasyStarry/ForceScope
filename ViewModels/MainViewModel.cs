@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.IO.Ports;
 using System.Windows;
 using System.Windows.Input;
+using System.Windows.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using ForceScope.Constants;
@@ -10,36 +11,51 @@ using ForceScope.Services;
 
 namespace ForceScope.ViewModels
 {
-    /// <summary>
-    /// 主窗口ViewModel
-    /// 使用 CommunityToolkit.Mvvm 的特性和命令系统
-    /// </summary>
     public partial class MainViewModel : ViewModelBase
     {
         private readonly IModbusService _modbusService;
         private CancellationTokenSource? _readingCts;
         private volatile bool _isRefreshing = false;
         
-        // 缓存小数点配置，减少重复读取
         private int _cachedForceDecimalPlaces = 2;
         private int _cachedTorqueDecimalPlaces = 3;
 
-        // 图表数据缓存
         private readonly double _timeWindowSeconds = AppConstants.DataAcquisition.DefaultTimeWindowSeconds;
-        private readonly List<double> _forceXData = new();
-        private readonly List<double> _forceYData = new();
-        private readonly List<double> _forceZData = new();
-        private readonly List<double> _torqueXData = new();
-        private readonly List<double> _torqueYData = new();
-        private readonly List<double> _torqueZData = new();
-        private readonly List<double> _mvvXData = new();
-        private readonly List<double> _mvvYData = new();
-        private readonly List<double> _mvvZData = new();
-        private readonly List<double> _mvvMxData = new();
-        private readonly List<double> _mvvMyData = new();
-        private readonly List<double> _mvvMzData = new();
-        private readonly List<double> _timeStamps = new();
+        private readonly Queue<double> _forceXData = new();
+        private readonly Queue<double> _forceYData = new();
+        private readonly Queue<double> _forceZData = new();
+        private readonly Queue<double> _torqueXData = new();
+        private readonly Queue<double> _torqueYData = new();
+        private readonly Queue<double> _torqueZData = new();
+        private readonly Queue<double> _mvvXData = new();
+        private readonly Queue<double> _mvvYData = new();
+        private readonly Queue<double> _mvvZData = new();
+        private readonly Queue<double> _mvvMxData = new();
+        private readonly Queue<double> _mvvMyData = new();
+        private readonly Queue<double> _mvvMzData = new();
+        private readonly Queue<double> _timeStamps = new();
         private DateTime _startTime = DateTime.Now;
+        
+        private double[] _forceXArray = Array.Empty<double>();
+        private double[] _forceYArray = Array.Empty<double>();
+        private double[] _forceZArray = Array.Empty<double>();
+        private double[] _torqueXArray = Array.Empty<double>();
+        private double[] _torqueYArray = Array.Empty<double>();
+        private double[] _torqueZArray = Array.Empty<double>();
+        private double[] _mvvXArray = Array.Empty<double>();
+        private double[] _mvvYArray = Array.Empty<double>();
+        private double[] _mvvZArray = Array.Empty<double>();
+        private double[] _mvvMxArray = Array.Empty<double>();
+        private double[] _mvvMyArray = Array.Empty<double>();
+        private double[] _mvvMzArray = Array.Empty<double>();
+        private double[] _timeArray = Array.Empty<double>();
+        
+        // 数据缓冲区 - 后台线程写入，UI线程读取
+        private volatile bool _hasNewData = false;
+        private readonly object _dataBufferLock = new();
+        private double[] _bufferedValues = new double[6];
+        private double[] _bufferedMvvValues = new double[6];
+        private bool _renderingAttached = false;
 
         #region Properties
 
@@ -335,6 +351,9 @@ namespace ForceScope.ViewModels
             _readingCts?.Dispose();
             _readingCts = null;
             _isRefreshing = false;
+            
+            // 分离帧同步
+            Application.Current.Dispatcher.BeginInvoke(new Action(DetachRendering));
         }
 
         private async Task LoadDecimalConfigAsync()
@@ -372,41 +391,79 @@ namespace ForceScope.ViewModels
             if (!IsDataRefreshEnabled || !_modbusService.IsConnected)
                 return;
 
-            // 读取力值数据
             var forceData = await _modbusService.ReadHoldingRegistersAsync(
                 AppConstants.SensorRegisters.ForceDataStartAddress, 
                 AppConstants.SensorRegisters.ForceDataRegisterCount);
             
-            // 两次读取之间短暂延迟，给设备处理时间
-            await Task.Delay(AppConstants.Modbus.DefaultReadDelayMs);
-            
-            // 读取mV/V数据
             var mvvData = await _modbusService.ReadHoldingRegistersAsync(
                 AppConstants.SensorRegisters.MvVDataStartAddress, 
                 AppConstants.SensorRegisters.MvVDataRegisterCount);
 
             int forceDecimalPlaces = _cachedForceDecimalPlaces;
             int torqueDecimalPlaces = _cachedTorqueDecimalPlaces;
+            double forceDivisor = Math.Pow(10, forceDecimalPlaces);
+            double torqueDivisor = Math.Pow(10, torqueDecimalPlaces);
 
-            // 批量更新UI，使用Normal优先级提高响应
-            await Application.Current.Dispatcher.InvokeAsync(() =>
+            // 写入缓冲区（后台线程）
+            lock (_dataBufferLock)
             {
                 for (int i = 0; i < 6; i++)
                 {
                     int rawValue = (int)((forceData[i * 2] << 16) | forceData[i * 2 + 1]);
                     int rawMvV = (int)((mvvData[i * 2] << 16) | mvvData[i * 2 + 1]);
-
-                    int decimalPlaces = i < 3 ? forceDecimalPlaces : torqueDecimalPlaces;
-                    double divisor = Math.Pow(10, decimalPlaces);
-
-                    SensorChannels[i].Value = rawValue / divisor;
-                    SensorChannels[i].MvPerV = rawMvV;
+                    double divisor = i < 3 ? forceDivisor : torqueDivisor;
+                    _bufferedValues[i] = rawValue / divisor;
+                    _bufferedMvvValues[i] = rawMvV;
                 }
-                LastErrorMessage = string.Empty;
-
-                // 更新图表数据
-                UpdateChartData();
-            }, System.Windows.Threading.DispatcherPriority.Normal);
+                _hasNewData = true;
+            }
+            
+            // 确保帧同步已启动
+            if (!_renderingAttached)
+            {
+                Application.Current.Dispatcher.BeginInvoke(new Action(AttachRendering));
+            }
+        }
+        
+        private void AttachRendering()
+        {
+            if (!_renderingAttached)
+            {
+                CompositionTarget.Rendering += OnRendering;
+                _renderingAttached = true;
+            }
+        }
+        
+        private void DetachRendering()
+        {
+            if (_renderingAttached)
+            {
+                CompositionTarget.Rendering -= OnRendering;
+                _renderingAttached = false;
+            }
+        }
+        
+        private void OnRendering(object? sender, EventArgs e)
+        {
+            if (!_hasNewData) return;
+            
+            double[] values;
+            double[] mvvValues;
+            
+            lock (_dataBufferLock)
+            {
+                if (!_hasNewData) return;
+                values = (double[])_bufferedValues.Clone();
+                mvvValues = (double[])_bufferedMvvValues.Clone();
+                _hasNewData = false;
+            }
+            
+            for (int i = 0; i < 6; i++)
+            {
+                SensorChannels[i].UpdateValues(values[i], mvvValues[i]);
+            }
+            LastErrorMessage = string.Empty;
+            UpdateChartData();
         }
 
         #endregion
@@ -437,89 +494,112 @@ namespace ForceScope.ViewModels
         {
             // 添加时间戳
             double elapsedSeconds = (DateTime.Now - _startTime).TotalSeconds;
-            _timeStamps.Add(elapsedSeconds);
+            _timeStamps.Enqueue(elapsedSeconds);
 
             // 添加力值数据
-            _forceXData.Add(SensorChannels[0].Value);
-            _forceYData.Add(SensorChannels[1].Value);
-            _forceZData.Add(SensorChannels[2].Value);
+            _forceXData.Enqueue(SensorChannels[0].Value);
+            _forceYData.Enqueue(SensorChannels[1].Value);
+            _forceZData.Enqueue(SensorChannels[2].Value);
 
             // 添加扭矩数据
-            _torqueXData.Add(SensorChannels[3].Value);
-            _torqueYData.Add(SensorChannels[4].Value);
-            _torqueZData.Add(SensorChannels[5].Value);
+            _torqueXData.Enqueue(SensorChannels[3].Value);
+            _torqueYData.Enqueue(SensorChannels[4].Value);
+            _torqueZData.Enqueue(SensorChannels[5].Value);
 
             // 添加mV/V数据
-            _mvvXData.Add(SensorChannels[0].MvPerV);
-            _mvvYData.Add(SensorChannels[1].MvPerV);
-            _mvvZData.Add(SensorChannels[2].MvPerV);
-            _mvvMxData.Add(SensorChannels[3].MvPerV);
-            _mvvMyData.Add(SensorChannels[4].MvPerV);
-            _mvvMzData.Add(SensorChannels[5].MvPerV);
+            _mvvXData.Enqueue(SensorChannels[0].MvPerV);
+            _mvvYData.Enqueue(SensorChannels[1].MvPerV);
+            _mvvZData.Enqueue(SensorChannels[2].MvPerV);
+            _mvvMxData.Enqueue(SensorChannels[3].MvPerV);
+            _mvvMyData.Enqueue(SensorChannels[4].MvPerV);
+            _mvvMzData.Enqueue(SensorChannels[5].MvPerV);
 
-            // 按时间窗口移除过期数据（只保留最近N秒的数据）
+            // 按时间窗口移除过期数据（Queue.Dequeue是O(1)操作）
             double cutoffTime = elapsedSeconds - _timeWindowSeconds;
-            while (_timeStamps.Count > 0 && _timeStamps[0] < cutoffTime)
+            while (_timeStamps.Count > 0 && _timeStamps.Peek() < cutoffTime)
             {
-                _timeStamps.RemoveAt(0);
-                _forceXData.RemoveAt(0);
-                _forceYData.RemoveAt(0);
-                _forceZData.RemoveAt(0);
-                _torqueXData.RemoveAt(0);
-                _torqueYData.RemoveAt(0);
-                _torqueZData.RemoveAt(0);
-                _mvvXData.RemoveAt(0);
-                _mvvYData.RemoveAt(0);
-                _mvvZData.RemoveAt(0);
-                _mvvMxData.RemoveAt(0);
-                _mvvMyData.RemoveAt(0);
-                _mvvMzData.RemoveAt(0);
+                _timeStamps.Dequeue();
+                _forceXData.Dequeue();
+                _forceYData.Dequeue();
+                _forceZData.Dequeue();
+                _torqueXData.Dequeue();
+                _torqueYData.Dequeue();
+                _torqueZData.Dequeue();
+                _mvvXData.Dequeue();
+                _mvvYData.Dequeue();
+                _mvvZData.Dequeue();
+                _mvvMxData.Dequeue();
+                _mvvMyData.Dequeue();
+                _mvvMzData.Dequeue();
             }
+
+            // 更新预分配数组（避免每次创建新列表）
+            UpdateCachedArrays();
 
             // 触发图表更新事件
             ChartsUpdated?.Invoke(this, EventArgs.Empty);
         }
-
-        /// <summary>
-        /// 获取力值图表数据（用于UI绑定）
-        /// </summary>
-        public List<(double x, double y)>[] GetForceChartData()
+        
+        private void UpdateCachedArrays()
         {
-            return new[]
+            int count = _timeStamps.Count;
+            
+            // 仅当大小变化时重新分配数组
+            if (_timeArray.Length != count)
             {
-                _timeStamps.Zip(_forceXData, (x, y) => (x, y)).ToList(),
-                _timeStamps.Zip(_forceYData, (x, y) => (x, y)).ToList(),
-                _timeStamps.Zip(_forceZData, (x, y) => (x, y)).ToList()
-            };
+                _timeArray = new double[count];
+                _forceXArray = new double[count];
+                _forceYArray = new double[count];
+                _forceZArray = new double[count];
+                _torqueXArray = new double[count];
+                _torqueYArray = new double[count];
+                _torqueZArray = new double[count];
+                _mvvXArray = new double[count];
+                _mvvYArray = new double[count];
+                _mvvZArray = new double[count];
+                _mvvMxArray = new double[count];
+                _mvvMyArray = new double[count];
+                _mvvMzArray = new double[count];
+            }
+            
+            // 复制数据到数组
+            _timeStamps.CopyTo(_timeArray, 0);
+            _forceXData.CopyTo(_forceXArray, 0);
+            _forceYData.CopyTo(_forceYArray, 0);
+            _forceZData.CopyTo(_forceZArray, 0);
+            _torqueXData.CopyTo(_torqueXArray, 0);
+            _torqueYData.CopyTo(_torqueYArray, 0);
+            _torqueZData.CopyTo(_torqueZArray, 0);
+            _mvvXData.CopyTo(_mvvXArray, 0);
+            _mvvYData.CopyTo(_mvvYArray, 0);
+            _mvvZData.CopyTo(_mvvZArray, 0);
+            _mvvMxData.CopyTo(_mvvMxArray, 0);
+            _mvvMyData.CopyTo(_mvvMyArray, 0);
+            _mvvMzData.CopyTo(_mvvMzArray, 0);
         }
 
         /// <summary>
-        /// 获取扭矩图表数据（用于UI绑定）
+        /// 获取力值图表数据（用于UI绑定）- 返回预缓存的数组引用
         /// </summary>
-        public List<(double x, double y)>[] GetTorqueChartData()
+        public (double[] time, double[] fx, double[] fy, double[] fz) GetForceChartDataArrays()
         {
-            return new[]
-            {
-                _timeStamps.Zip(_torqueXData, (x, y) => (x, y)).ToList(),
-                _timeStamps.Zip(_torqueYData, (x, y) => (x, y)).ToList(),
-                _timeStamps.Zip(_torqueZData, (x, y) => (x, y)).ToList()
-            };
+            return (_timeArray, _forceXArray, _forceYArray, _forceZArray);
         }
 
         /// <summary>
-        /// 获取mV/V图表数据（用于UI绑定）
+        /// 获取扭矩图表数据（用于UI绑定）- 返回预缓存的数组引用
         /// </summary>
-        public List<(double x, double y)>[] GetMvVChartData()
+        public (double[] time, double[] mx, double[] my, double[] mz) GetTorqueChartDataArrays()
         {
-            return new[]
-            {
-                _timeStamps.Zip(_mvvXData, (x, y) => (x, y)).ToList(),
-                _timeStamps.Zip(_mvvYData, (x, y) => (x, y)).ToList(),
-                _timeStamps.Zip(_mvvZData, (x, y) => (x, y)).ToList(),
-                _timeStamps.Zip(_mvvMxData, (x, y) => (x, y)).ToList(),
-                _timeStamps.Zip(_mvvMyData, (x, y) => (x, y)).ToList(),
-                _timeStamps.Zip(_mvvMzData, (x, y) => (x, y)).ToList()
-            };
+            return (_timeArray, _torqueXArray, _torqueYArray, _torqueZArray);
+        }
+
+        /// <summary>
+        /// 获取mV/V图表数据（用于UI绑定）- 返回预缓存的数组引用
+        /// </summary>
+        public (double[] time, double[] fx, double[] fy, double[] fz, double[] mx, double[] my, double[] mz) GetMvVChartDataArrays()
+        {
+            return (_timeArray, _mvvXArray, _mvvYArray, _mvvZArray, _mvvMxArray, _mvvMyArray, _mvvMzArray);
         }
 
         #endregion
