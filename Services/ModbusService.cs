@@ -423,6 +423,74 @@ namespace ForceScope.Services
             _isReadingPaused = false;
         }
 
+        /// <summary>
+        /// 清零指定通道或所有通道
+        /// </summary>
+        /// <param name="channel">通道号（1-6表示单个通道，7表示所有通道）</param>
+        public async Task ClearChannelAsync(int channel)
+        {
+            if (channel < 1 || channel > 7)
+                throw new ArgumentException("通道号必须是1-7");
+
+            // 暂停后台读取
+            PauseReading();
+            // 等待一小段时间，确保当前正在进行的读取操作完成
+            await Task.Delay(AppConstants.Modbus.ClearChannelWaitTimeMs);
+
+            try
+            {
+                await Task.Run(() =>
+                {
+                    lock (_lock)
+                    {
+                        if (_serialPort == null || !_serialPort.IsOpen || _isDisconnecting)
+                            throw new ModbusException(ModbusErrorType.DeviceNotConnected, "未连接到设备");
+
+                        ushort address = AppConstants.SensorRegisters.ClearFunctionAddress;
+                        ushort count = 2;
+                        byte functionCode;
+
+                        if (channel >= 1 && channel <= 6)
+                            functionCode = (byte)(AppConstants.SensorRegisters.ClearChannelStartCode + (channel - 1));
+                        else // channel == 7
+                            functionCode = AppConstants.SensorRegisters.ClearAllChannelsCode;
+
+                        byte[] request = new byte[13];
+                        request[0] = _slaveAddress;
+                        request[1] = 0x10; // 写多个寄存器
+                        request[2] = (byte)(address >> 8);
+                        request[3] = (byte)(address & 0xFF);
+                        request[4] = (byte)(count >> 8);
+                        request[5] = (byte)(count & 0xFF);
+                        request[6] = 0x04; // 字节数（写2个寄存器=4字节）
+                        request[7] = 0x00;
+                        request[8] = 0x00;
+                        request[9] = 0x00;
+                        request[10] = functionCode; // 功能码
+
+                        ushort crc = CalculateCrc16(request, 0, 11);
+                        request[11] = (byte)(crc & 0xFF);
+                        request[12] = (byte)(crc >> 8);
+
+                        _serialPort.DiscardInBuffer();
+                        _serialPort.DiscardOutBuffer();
+                        _serialPort.Write(request, 0, request.Length);
+
+                        Thread.Sleep(20);
+
+                        // 读取响应
+                        byte[] response = new byte[8];
+                        _serialPort.Read(response, 0, 8);
+                    }
+                });
+            }
+            finally
+            {
+                // 无论成功还是失败，都要恢复后台读取
+                ResumeReading();
+            }
+        }
+
         public void Dispose()
         {
             _isDisconnecting = true;

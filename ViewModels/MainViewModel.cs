@@ -17,7 +17,7 @@ namespace ForceScope.ViewModels
         private int _cachedTorqueDecimalPlaces = 3;
 
         [ObservableProperty]
-        private int _refreshInterval = AppConstants.DataAcquisition.DefaultRefreshIntervalMs;
+        private int _refreshInterval = 50; // 优化为50ms以提升响应速度
 
         partial void OnRefreshIntervalChanged(int value)
         {
@@ -39,7 +39,7 @@ namespace ForceScope.ViewModels
             // 创建子 ViewModel
             ConnectionViewModel = new ConnectionViewModel(_modbusService);
             ChartViewModel = new ChartViewModel();
-            DataDisplayViewModel = new DataDisplayViewModel();
+            DataDisplayViewModel = new DataDisplayViewModel(_modbusService);
 
             // 订阅连接状态变更事件
             ConnectionViewModel.ConnectionStatusChanged += OnConnectionStatusChanged;
@@ -182,6 +182,9 @@ namespace ForceScope.ViewModels
             var forceData = await _modbusService.ReadHoldingRegistersAsync(
                 AppConstants.SensorRegisters.ForceDataStartAddress,
                 AppConstants.SensorRegisters.ForceDataRegisterCount);
+
+            // 在两次Modbus读取之间增加延迟，给设备处理时间
+            await Task.Delay(AppConstants.Modbus.DefaultReadDelayMs);
 
             var mvvData = await _modbusService.ReadHoldingRegistersAsync(
                 AppConstants.SensorRegisters.MvVDataStartAddress,

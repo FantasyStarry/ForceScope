@@ -54,12 +54,11 @@ namespace ForceScope
                 chartViewModel.ChartsUpdated += (s, args) =>
                 {
                     var forceData = chartViewModel.GetForceChartDataArrays();
-                    ForcePlotControl.UpdateDataArrays(forceData.time, new[] { forceData.fx, forceData.fy, forceData.fz });
-
                     var torqueData = chartViewModel.GetTorqueChartDataArrays();
-                    TorquePlotControl.UpdateDataArrays(torqueData.time, new[] { torqueData.mx, torqueData.my, torqueData.mz });
-
                     var mvvData = chartViewModel.GetMvVChartDataArrays();
+
+                    ForcePlotControl.UpdateDataArrays(forceData.time, new[] { forceData.fx, forceData.fy, forceData.fz });
+                    TorquePlotControl.UpdateDataArrays(torqueData.time, new[] { torqueData.mx, torqueData.my, torqueData.mz });
                     MvVPlotControl.UpdateDataArrays(mvvData.time, new[] { mvvData.fx, mvvData.fy, mvvData.fz, mvvData.mx, mvvData.my, mvvData.mz });
                 };
             }

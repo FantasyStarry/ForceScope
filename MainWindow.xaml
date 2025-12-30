@@ -276,7 +276,7 @@
                                             BorderThickness="1"
                                             CornerRadius="5"
                                             Margin="0,0,0,5">
-                                        <controls:RealtimeChart x:Name="ForcePlotControl" 
+                                        <controls:ScottPlotChart x:Name="ForcePlotControl" 
                                                                 Margin="5"/>
                                     </Border>
 
@@ -287,7 +287,7 @@
                                             BorderThickness="1"
                                             CornerRadius="5"
                                             Margin="0,5,0,0">
-                                        <controls:RealtimeChart x:Name="TorquePlotControl" 
+                                        <controls:ScottPlotChart x:Name="TorquePlotControl" 
                                                                 Margin="5"/>
                                     </Border>
                                 </Grid>
@@ -301,7 +301,7 @@
                                             BorderBrush="{StaticResource BorderBrush}"
                                             BorderThickness="1"
                                             CornerRadius="5">
-                                        <controls:RealtimeChart x:Name="MvVPlotControl" 
+                                        <controls:ScottPlotChart x:Name="MvVPlotControl" 
                                                                 Margin="5"/>
                                     </Border>
                                 </Grid>
@@ -416,8 +416,94 @@
                                         </ItemsControl>
                                     </Grid>
                                 </Border>
+
+                                <!-- 清零按钮 -->
+                                <Button Content="清零"
+                                        Command="{Binding ShowClearDialogCommand}"
+                                        Style="{StaticResource TechButtonStyle}"
+                                        Height="45"
+                                        FontSize="14"
+                                        Margin="0,15,0,0"/>
                             </StackPanel>
                         </ScrollViewer>
+
+                        <!-- 清零对话框遮罩层 -->
+                        <Grid Visibility="{Binding IsClearDialogOpen, Converter={StaticResource BoolToVisibilityConverter}}">
+                            <Rectangle Fill="#80000000"/>
+                            
+                            <!-- 清零对话框 -->
+                            <Border Background="{StaticResource CardBackgroundBrush}"
+                                    BorderBrush="{StaticResource BorderBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="10"
+                                    Width="320"
+                                    MaxHeight="400"
+                                    VerticalAlignment="Center"
+                                    HorizontalAlignment="Center"
+                                    Padding="20">
+                                <Border.Effect>
+                                    <DropShadowEffect BlurRadius="20" ShadowDepth="5" Opacity="0.3" Direction="270"/>
+                                </Border.Effect>
+                                
+                                <Grid>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="Auto"/>
+                                    </Grid.RowDefinitions>
+                                    
+                                    <!-- 标题 -->
+                                    <TextBlock Grid.Row="0" 
+                                               Text="选择清零通道" 
+                                               FontSize="16" 
+                                               FontWeight="Bold"
+                                               Foreground="{StaticResource TextPrimaryBrush}"
+                                               Margin="0,0,0,15"/>
+                                    
+                                    <!-- 通道选择 -->
+                                    <StackPanel Grid.Row="1" Margin="0,0,0,20">
+                                        <TextBlock Text="请选择要清零的通道" 
+                                                   Foreground="{StaticResource TextSecondaryBrush}"
+                                                   FontSize="12"
+                                                   Margin="0,0,0,10"/>
+                                        <ComboBox SelectedValue="{Binding SelectedChannel}"
+                                                  Style="{StaticResource TechComboBoxStyle}"
+                                                  SelectedValuePath="Tag">
+                                            <ComboBoxItem Content="通道 1 (Fx)" Tag="1"/>
+                                            <ComboBoxItem Content="通道 2 (Fy)" Tag="2"/>
+                                            <ComboBoxItem Content="通道 3 (Fz)" Tag="3"/>
+                                            <ComboBoxItem Content="通道 4 (Mx)" Tag="4"/>
+                                            <ComboBoxItem Content="通道 5 (My)" Tag="5"/>
+                                            <ComboBoxItem Content="通道 6 (Mz)" Tag="6"/>
+                                            <ComboBoxItem Content="所有通道" Tag="7" IsSelected="True"/>
+                                        </ComboBox>
+                                    </StackPanel>
+                                    
+                                    <!-- 按钮区域 -->
+                                    <Grid Grid.Row="2">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="10"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        
+                                        <Button Grid.Column="0" 
+                                                Content="取消"
+                                                Command="{Binding CancelClearCommand}"
+                                                Style="{StaticResource TechButtonStyle}"
+                                                Height="38"
+                                                FontSize="13"/>
+                                        
+                                        <Button Grid.Column="2" 
+                                                Content="确认清零"
+                                                Command="{Binding ConfirmClearCommand}"
+                                                Style="{StaticResource ConnectButtonStyle}"
+                                                Height="38"
+                                                FontSize="13"/>
+                                    </Grid>
+                                </Grid>
+                            </Border>
+                        </Grid>
                     </Grid>
                 </Border>
             </Grid>

@@ -127,6 +127,21 @@ namespace ForceScope.Constants
             /// 传感器通道数量
             /// </summary>
             public const int ChannelCount = 6;
+
+            /// <summary>
+            /// 清零功能多功能码地址
+            /// </summary>
+            public const ushort ClearFunctionAddress = 1574;
+
+            /// <summary>
+            /// 清零通道1的功能码（通道1-6分别对应21-26）
+            /// </summary>
+            public const byte ClearChannelStartCode = 21;
+
+            /// <summary>
+            /// 清零所有通道的功能码
+            /// </summary>
+            public const byte ClearAllChannelsCode = 27;
         }
 
         /// <summary>

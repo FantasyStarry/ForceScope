@@ -9,6 +9,14 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Compile Remove="_temp_sixforce\**" />
+    <EmbeddedResource Remove="_temp_sixforce\**" />
+    <None Remove="_temp_sixforce\**" />
+    <Page Remove="_temp_sixforce\**" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="ScottPlot.WPF" Version="5.1.57" />
     <PackageReference Include="System.IO.Ports" Version="10.0.1" />
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.0" />
   </ItemGroup>

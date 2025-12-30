@@ -66,5 +66,11 @@ namespace ForceScope.Services
         /// 恢复后台读取
         /// </summary>
         void ResumeReading();
+
+        /// <summary>
+        /// 清零指定通道或所有通道
+        /// </summary>
+        /// <param name="channel">通道号（1-6表示单个通道，7表示所有通道）</param>
+        Task ClearChannelAsync(int channel);
     }
 }
