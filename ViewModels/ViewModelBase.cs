@@ -1,28 +1,17 @@
-using System.ComponentModel;
-using System.Runtime.CompilerServices;
+using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace ForceScope.ViewModels
 {
     /// <summary>
-    /// ViewModel基类，实现INotifyPropertyChanged
+    /// ViewModel基类，使用CommunityToolkit.Mvvm的ObservableObject
+    /// 利用源生成器自动实现INotifyPropertyChanged
     /// </summary>
-    public class ViewModelBase : INotifyPropertyChanged
+    public abstract partial class ViewModelBase : ObservableObject
     {
-        public event PropertyChangedEventHandler? PropertyChanged;
-
-        protected virtual void OnPropertyChanged([CallerMemberName] string? propertyName = null)
-        {
-            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
-        }
-
-        protected bool SetProperty<T>(ref T field, T value, [CallerMemberName] string? propertyName = null)
-        {
-            if (EqualityComparer<T>.Default.Equals(field, value))
-                return false;
-
-            field = value;
-            OnPropertyChanged(propertyName);
-            return true;
-        }
+        // CommunityToolkit.Mvvm 会自动生成以下功能：
+        // - INotifyPropertyChanged 实现
+        // - OnPropertyChanged 方法
+        // - SetProperty 方法
+        // 子类可以使用 [ObservableProperty] 特性自动生成属性
     }
 }

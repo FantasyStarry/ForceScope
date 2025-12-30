@@ -5,16 +5,66 @@ namespace ForceScope.Services
     /// <summary>
     /// Modbus通信服务接口
     /// </summary>
-    public interface IModbusService
+    public interface IModbusService : IDisposable
     {
+        /// <summary>
+        /// 是否已连接
+        /// </summary>
         bool IsConnected { get; }
+
+        /// <summary>
+        /// 从机地址
+        /// </summary>
+        byte SlaveAddress { get; set; }
+
+        /// <summary>
+        /// 连接状态改变事件
+        /// </summary>
         event EventHandler<ConnectionStatus>? ConnectionStatusChanged;
         
+        /// <summary>
+        /// 连接设备
+        /// </summary>
         Task<bool> ConnectAsync(SerialPortConfig config);
+
+        /// <summary>
+        /// 断开连接
+        /// </summary>
         Task DisconnectAsync();
+
+        /// <summary>
+        /// 读取保持寄存器
+        /// </summary>
         Task<ushort[]> ReadHoldingRegistersAsync(ushort startAddress, ushort numberOfPoints);
+
+        /// <summary>
+        /// 读取线圈
+        /// </summary>
         Task<bool[]> ReadCoilsAsync(ushort startAddress, ushort numberOfPoints);
+
+        /// <summary>
+        /// 写单个寄存器
+        /// </summary>
         Task WriteSingleRegisterAsync(ushort registerAddress, ushort value);
+
+        /// <summary>
+        /// 写单个线圈
+        /// </summary>
         Task WriteSingleCoilAsync(ushort coilAddress, bool value);
+
+        /// <summary>
+        /// 写多个寄存器
+        /// </summary>
+        Task WriteMultipleRegistersAsync(ushort startAddress, ushort[] values);
+
+        /// <summary>
+        /// 暂停后台读取（用于执行写操作时避免冲突）
+        /// </summary>
+        void PauseReading();
+
+        /// <summary>
+        /// 恢复后台读取
+        /// </summary>
+        void ResumeReading();
     }
 }

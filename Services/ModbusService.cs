@@ -1,19 +1,29 @@
 using System.IO.Ports;
 using ForceScope.Models;
+using ForceScope.Constants;
+using ForceScope.Exceptions;
 
 namespace ForceScope.Services
 {
     /// <summary>
     /// Modbus RTU通信服务实现（原生System.IO.Ports）
+    /// 参考 SixForce 项目的设计模式，添加读写暂停机制
     /// </summary>
-    public class ModbusService : IModbusService, IDisposable
+    public class ModbusService : IModbusService
     {
         private SerialPort? _serialPort;
         private byte _slaveAddress;
         private readonly object _lock = new();
         private volatile bool _isDisconnecting = false;
+        private volatile bool _isReadingPaused = false;
 
         public bool IsConnected => _serialPort?.IsOpen ?? false;
+
+        public byte SlaveAddress
+        {
+            get => _slaveAddress;
+            set => _slaveAddress = value;
+        }
 
         public event EventHandler<ConnectionStatus>? ConnectionStatusChanged;
 
@@ -47,8 +57,8 @@ namespace ForceScope.Services
                             DataBits = config.DataBits,
                             StopBits = config.StopBits,
                             Parity = config.Parity,
-                            ReadTimeout = 500,
-                            WriteTimeout = 500
+                            ReadTimeout = AppConstants.Modbus.DefaultReadTimeoutMs,
+                            WriteTimeout = AppConstants.Modbus.DefaultWriteTimeoutMs
                         };
 
                         _slaveAddress = config.SlaveAddress;
@@ -104,16 +114,16 @@ namespace ForceScope.Services
 
         public async Task<ushort[]> ReadHoldingRegistersAsync(ushort startAddress, ushort numberOfPoints)
         {
-            // 如果正在断开连接，直接返回
-            if (_isDisconnecting)
-                throw new InvalidOperationException("未连接到设备");
+            // 如果正在断开连接或者读取被暂停，直接返回
+            if (_isDisconnecting || _isReadingPaused)
+                throw new ModbusException(ModbusErrorType.DeviceNotConnected, "未连接到设备或读取被暂停");
 
             return await Task.Run(() =>
             {
                 lock (_lock)
                 {
-                    if (_serialPort == null || !_serialPort.IsOpen || _isDisconnecting)
-                        throw new InvalidOperationException("未连接到设备");
+                    if (_serialPort == null || !_serialPort.IsOpen || _isDisconnecting || _isReadingPaused)
+                        throw new ModbusException(ModbusErrorType.DeviceNotConnected, "未连接到设备或读取被暂停");
 
                     // 构建Modbus RTU读保持寄存器请求 (功能码 0x03)
                     byte[] request = new byte[8];
@@ -132,14 +142,14 @@ namespace ForceScope.Services
                     _serialPort.DiscardOutBuffer();
                     _serialPort.Write(request, 0, request.Length);
 
-                    Thread.Sleep(5);
+                    Thread.Sleep(AppConstants.Modbus.DefaultReadDelayMs);
 
                     int expectedLength = 3 + numberOfPoints * 2 + 2;
                     byte[] response = new byte[expectedLength];
                     int bytesRead = 0;
                     int timeout = 0;
                     
-                    while (bytesRead < expectedLength && timeout < 100)
+                    while (bytesRead < expectedLength && timeout < AppConstants.Modbus.ResponseTimeoutCount)
                     {
                         if (_serialPort.BytesToRead > 0)
                         {
@@ -147,24 +157,27 @@ namespace ForceScope.Services
                         }
                         else
                         {
-                            Thread.Sleep(1);
+                            Thread.Sleep(AppConstants.Modbus.ThreadSleepMs);
                             timeout += 1;
                         }
                     }
 
                     if (bytesRead < expectedLength)
-                        throw new InvalidOperationException($"响应数据不完整: 期望{expectedLength}字节, 实际{bytesRead}字节");
+                        throw new ModbusException(ModbusErrorType.IncompleteResponse, 
+                            $"响应数据不完整: 期望{expectedLength}字节, 实际{bytesRead}字节");
 
                     if (response[0] != _slaveAddress)
-                        throw new InvalidOperationException($"从机地址不匹配");
+                        throw new ModbusException(ModbusErrorType.SlaveAddressMismatch, 
+                            $"从机地址不匹配", _slaveAddress, startAddress);
 
                     if (response[1] != 0x03)
-                        throw new InvalidOperationException($"功能码错误: {response[1]}");
+                        throw new ModbusException(ModbusErrorType.FunctionCodeError, 
+                            $"功能码错误: {response[1]}", _slaveAddress, startAddress);
 
                     ushort receivedCrc = (ushort)((response[bytesRead - 1] << 8) | response[bytesRead - 2]);
                     ushort calculatedCrc = CalculateCrc16(response, 0, bytesRead - 2);
                     if (receivedCrc != calculatedCrc)
-                        throw new InvalidOperationException($"CRC校验失败");
+                        throw new CrcValidationException(calculatedCrc, receivedCrc, _slaveAddress, startAddress);
 
                     ushort[] result = new ushort[numberOfPoints];
                     for (int i = 0; i < numberOfPoints; i++)
@@ -179,15 +192,15 @@ namespace ForceScope.Services
 
         public async Task<bool[]> ReadCoilsAsync(ushort startAddress, ushort numberOfPoints)
         {
-            if (_isDisconnecting)
-                throw new InvalidOperationException("未连接到设备");
+            if (_isDisconnecting || _isReadingPaused)
+                throw new ModbusException(ModbusErrorType.DeviceNotConnected, "未连接到设备或读取被暂停");
 
             return await Task.Run(() =>
             {
                 lock (_lock)
                 {
-                    if (_serialPort == null || !_serialPort.IsOpen || _isDisconnecting)
-                        throw new InvalidOperationException("未连接到设备");
+                    if (_serialPort == null || !_serialPort.IsOpen || _isDisconnecting || _isReadingPaused)
+                        throw new ModbusException(ModbusErrorType.DeviceNotConnected, "未连接到设备或读取被暂停");
 
                     byte[] request = new byte[8];
                     request[0] = _slaveAddress;
@@ -244,15 +257,15 @@ namespace ForceScope.Services
 
         public async Task WriteSingleRegisterAsync(ushort registerAddress, ushort value)
         {
-            if (_isDisconnecting)
-                throw new InvalidOperationException("未连接到设备");
+            if (_isDisconnecting || _isReadingPaused)
+                throw new ModbusException(ModbusErrorType.DeviceNotConnected, "未连接到设备或读取被暂停");
 
             await Task.Run(() =>
             {
                 lock (_lock)
                 {
-                    if (_serialPort == null || !_serialPort.IsOpen || _isDisconnecting)
-                        throw new InvalidOperationException("未连接到设备");
+                    if (_serialPort == null || !_serialPort.IsOpen || _isDisconnecting || _isReadingPaused)
+                        throw new ModbusException(ModbusErrorType.DeviceNotConnected, "未连接到设备或读取被暂停");
 
                     byte[] request = new byte[8];
                     request[0] = _slaveAddress;
@@ -280,15 +293,15 @@ namespace ForceScope.Services
 
         public async Task WriteSingleCoilAsync(ushort coilAddress, bool value)
         {
-            if (_isDisconnecting)
-                throw new InvalidOperationException("未连接到设备");
+            if (_isDisconnecting || _isReadingPaused)
+                throw new ModbusException(ModbusErrorType.DeviceNotConnected, "未连接到设备或读取被暂停");
 
             await Task.Run(() =>
             {
                 lock (_lock)
                 {
-                    if (_serialPort == null || !_serialPort.IsOpen || _isDisconnecting)
-                        throw new InvalidOperationException("未连接到设备");
+                    if (_serialPort == null || !_serialPort.IsOpen || _isDisconnecting || _isReadingPaused)
+                        throw new ModbusException(ModbusErrorType.DeviceNotConnected, "未连接到设备或读取被暂停");
 
                     byte[] request = new byte[8];
                     request[0] = _slaveAddress;
@@ -342,6 +355,75 @@ namespace ForceScope.Services
         private void OnConnectionStatusChanged(ConnectionStatus status)
         {
             ConnectionStatusChanged?.Invoke(this, status);
+        }
+
+        /// <summary>
+        /// 写多个寄存器（功能码 0x10）
+        /// </summary>
+        public async Task WriteMultipleRegistersAsync(ushort startAddress, ushort[] values)
+        {
+            if (_isDisconnecting || _isReadingPaused)
+                throw new ModbusException(ModbusErrorType.DeviceNotConnected, "未连接到设备或读取被暂停");
+
+            await Task.Run(() =>
+            {
+                lock (_lock)
+                {
+                    if (_serialPort == null || !_serialPort.IsOpen || _isDisconnecting || _isReadingPaused)
+                        throw new ModbusException(ModbusErrorType.DeviceNotConnected, "未连接到设备或读取被暂停");
+
+                    ushort count = (ushort)values.Length;
+                    byte byteCount = (byte)(count * 2);
+                    byte[] request = new byte[7 + byteCount + 2];
+
+                    request[0] = _slaveAddress;
+                    request[1] = 0x10; // 写多个寄存器
+                    request[2] = (byte)(startAddress >> 8);
+                    request[3] = (byte)(startAddress & 0xFF);
+                    request[4] = (byte)(count >> 8);
+                    request[5] = (byte)(count & 0xFF);
+                    request[6] = byteCount;
+
+                    for (int i = 0; i < count; i++)
+                    {
+                        request[7 + i * 2] = (byte)(values[i] >> 8);
+                        request[8 + i * 2] = (byte)(values[i] & 0xFF);
+                    }
+
+                    ushort crc = CalculateCrc16(request, 0, 7 + byteCount);
+                    request[7 + byteCount] = (byte)(crc & 0xFF);
+                    request[8 + byteCount] = (byte)(crc >> 8);
+
+                    _serialPort.DiscardInBuffer();
+                    _serialPort.DiscardOutBuffer();
+                    _serialPort.Write(request, 0, request.Length);
+
+                    Thread.Sleep(20);
+
+                    // 读取响应
+                    byte[] response = new byte[8];
+                    int bytesRead = _serialPort.Read(response, 0, 8);
+
+                    if (bytesRead < 8)
+                        throw new ModbusException(ModbusErrorType.IncompleteResponse, "响应数据不完整");
+                }
+            });
+        }
+
+        /// <summary>
+        /// 暂停后台读取（用于执行写操作时避免冲突）
+        /// </summary>
+        public void PauseReading()
+        {
+            _isReadingPaused = true;
+        }
+
+        /// <summary>
+        /// 恢复后台读取
+        /// </summary>
+        public void ResumeReading()
+        {
+            _isReadingPaused = false;
         }
 
         public void Dispose()

@@ -2,8 +2,9 @@ using System.Collections.ObjectModel;
 using System.IO.Ports;
 using System.Windows;
 using System.Windows.Input;
-using System.Windows.Threading;
-using ForceScope.Commands;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using ForceScope.Constants;
 using ForceScope.Models;
 using ForceScope.Services;
 
@@ -11,8 +12,9 @@ namespace ForceScope.ViewModels
 {
     /// <summary>
     /// 主窗口ViewModel
+    /// 使用 CommunityToolkit.Mvvm 的特性和命令系统
     /// </summary>
-    public class MainViewModel : ViewModelBase
+    public partial class MainViewModel : ViewModelBase
     {
         private readonly IModbusService _modbusService;
         private CancellationTokenSource? _readingCts;
@@ -23,7 +25,7 @@ namespace ForceScope.ViewModels
         private int _cachedTorqueDecimalPlaces = 3;
 
         // 图表数据缓存
-        private readonly double _timeWindowSeconds = 5.0; // 显示最近10秒的数据
+        private readonly double _timeWindowSeconds = AppConstants.DataAcquisition.DefaultTimeWindowSeconds;
         private readonly List<double> _forceXData = new();
         private readonly List<double> _forceYData = new();
         private readonly List<double> _forceZData = new();
@@ -41,68 +43,36 @@ namespace ForceScope.ViewModels
 
         #region Properties
 
+        [ObservableProperty]
         private string _selectedPort = "COM1";
-        public string SelectedPort
-        {
-            get => _selectedPort;
-            set => SetProperty(ref _selectedPort, value);
-        }
 
-        private int _selectedBaudRate = 9600;
-        public int SelectedBaudRate
-        {
-            get => _selectedBaudRate;
-            set => SetProperty(ref _selectedBaudRate, value);
-        }
+        [ObservableProperty]
+        private int _selectedBaudRate = AppConstants.SerialPortDefaults.DefaultBaudRate;
 
-        private int _selectedDataBits = 8;
-        public int SelectedDataBits
-        {
-            get => _selectedDataBits;
-            set => SetProperty(ref _selectedDataBits, value);
-        }
+        [ObservableProperty]
+        private int _selectedDataBits = AppConstants.SerialPortDefaults.DefaultDataBits;
 
+        [ObservableProperty]
         private StopBits _selectedStopBits = StopBits.One;
-        public StopBits SelectedStopBits
-        {
-            get => _selectedStopBits;
-            set => SetProperty(ref _selectedStopBits, value);
-        }
 
+        [ObservableProperty]
         private Parity _selectedParity = Parity.None;
-        public Parity SelectedParity
-        {
-            get => _selectedParity;
-            set => SetProperty(ref _selectedParity, value);
-        }
 
-        private byte _slaveAddress = 1;
-        public byte SlaveAddress
-        {
-            get => _slaveAddress;
-            set => SetProperty(ref _slaveAddress, value);
-        }
+        [ObservableProperty]
+        private byte _slaveAddress = AppConstants.Modbus.DefaultSlaveAddress;
 
+        [ObservableProperty]
         private ConnectionStatus _connectionStatus = ConnectionStatus.Disconnected;
-        public ConnectionStatus ConnectionStatus
+
+        partial void OnConnectionStatusChanged(ConnectionStatus value)
         {
-            get => _connectionStatus;
-            set
-            {
-                if (SetProperty(ref _connectionStatus, value))
-                {
-                    OnPropertyChanged(nameof(ConnectionStatusText));
-                    OnPropertyChanged(nameof(IsConnected));
-                    OnPropertyChanged(nameof(IsDisconnected));
-                    
-                    // 更新命令状态
-                    Application.Current.Dispatcher.Invoke(() =>
-                    {
-                        (ConnectCommand as RelayCommand)?.RaiseCanExecuteChanged();
-                        (DisconnectCommand as RelayCommand)?.RaiseCanExecuteChanged();
-                    });
-                }
-            }
+            OnPropertyChanged(nameof(ConnectionStatusText));
+            OnPropertyChanged(nameof(IsConnected));
+            OnPropertyChanged(nameof(IsDisconnected));
+            
+            // 通知命令重新评估 CanExecute
+            ConnectCommand.NotifyCanExecuteChanged();
+            DisconnectCommand.NotifyCanExecuteChanged();
         }
 
         public string ConnectionStatusText => ConnectionStatus switch
@@ -125,43 +95,30 @@ namespace ForceScope.ViewModels
         
         public ObservableCollection<SensorChannelData> SensorChannels { get; }
 
+        [ObservableProperty]
         private bool _isDataRefreshEnabled = true;
-        public bool IsDataRefreshEnabled
+
+        [ObservableProperty]
+        private int _refreshInterval = AppConstants.DataAcquisition.DefaultRefreshIntervalMs;
+
+        partial void OnRefreshIntervalChanged(int value)
         {
-            get => _isDataRefreshEnabled;
-            set => SetProperty(ref _isDataRefreshEnabled, value);
+            RestartDataRefreshTimer();
         }
 
-        private int _refreshInterval = 100; // 默认100ms，避免过高频率刷新导致卡顿
-        public int RefreshInterval
-        {
-            get => _refreshInterval;
-            set
-            {
-                if (SetProperty(ref _refreshInterval, Math.Max(10, value)))
-                {
-                    RestartDataRefreshTimer();
-                }
-            }
-        }
-
+        [ObservableProperty]
         private string _lastErrorMessage = string.Empty;
-        public string LastErrorMessage
-        {
-            get => _lastErrorMessage;
-            set => SetProperty(ref _lastErrorMessage, value);
-        }
 
         // 图表刷新事件
         public event EventHandler? ChartsUpdated;
 
         #endregion
 
-        #region Commands
+        #region Commands - 使用 MVVM Toolkit 的 RelayCommand
 
-        public ICommand ConnectCommand { get; }
-        public ICommand DisconnectCommand { get; }
-        public ICommand RefreshPortsCommand { get; }
+        // CommunityToolkit.Mvvm 会自动生成以下命令：
+        // [RelayCommand] 特性会生成 ConnectCommand
+        // [RelayCommand(CanExecute = nameof(CanConnect))] 特性会生成带 CanExecute 的命令
 
         #endregion
 
@@ -172,8 +129,8 @@ namespace ForceScope.ViewModels
 
             // 初始化可用选项
             AvailablePorts = new ObservableCollection<string>();
-            BaudRates = new ObservableCollection<int> { 2400, 4800, 9600, 19200, 38400, 57600, 115200 };
-            DataBitsList = new ObservableCollection<int> { 5, 6, 7, 8 };
+            BaudRates = new ObservableCollection<int>(AppConstants.SerialPortDefaults.BaudRates);
+            DataBitsList = new ObservableCollection<int>(AppConstants.SerialPortDefaults.DataBits);
             StopBitsList = new ObservableCollection<StopBits> 
             { 
                 StopBits.One, 
@@ -189,32 +146,27 @@ namespace ForceScope.ViewModels
                 Parity.Space 
             };
 
-            // 初始化命令
-            ConnectCommand = new RelayCommand(
-                async _ => await ConnectAsync(),
-                _ => ConnectionStatus == ConnectionStatus.Disconnected);
-
-            DisconnectCommand = new RelayCommand(
-                async _ => await DisconnectAsync(),
-                _ => ConnectionStatus == ConnectionStatus.Connected);
-
-            RefreshPortsCommand = new RelayCommand(_ => RefreshPorts());
-
             // 初始化传感器通道数据
             SensorChannels = new ObservableCollection<SensorChannelData>
             {
-                new SensorChannelData { ChannelName = "Fx", Unit = "N", LAddress = 2560, MvVLAddress = 2760 },
-                new SensorChannelData { ChannelName = "Fy", Unit = "N", LAddress = 2562, MvVLAddress = 2762 },
-                new SensorChannelData { ChannelName = "Fz", Unit = "N", LAddress = 2564, MvVLAddress = 2764 },
-                new SensorChannelData { ChannelName = "Mx", Unit = "N·m", LAddress = 2566, MvVLAddress = 2766 },
-                new SensorChannelData { ChannelName = "My", Unit = "N·m", LAddress = 2568, MvVLAddress = 2768 },
-                new SensorChannelData { ChannelName = "Mz", Unit = "N·m", LAddress = 2570, MvVLAddress = 2770 }
+                new SensorChannelData { ChannelName = "Fx", Unit = "N", LAddress = AppConstants.SensorRegisters.ForceDataStartAddress, MvVLAddress = AppConstants.SensorRegisters.MvVDataStartAddress },
+                new SensorChannelData { ChannelName = "Fy", Unit = "N", LAddress = AppConstants.SensorRegisters.ForceDataStartAddress + 2, MvVLAddress = AppConstants.SensorRegisters.MvVDataStartAddress + 2 },
+                new SensorChannelData { ChannelName = "Fz", Unit = "N", LAddress = AppConstants.SensorRegisters.ForceDataStartAddress + 4, MvVLAddress = AppConstants.SensorRegisters.MvVDataStartAddress + 4 },
+                new SensorChannelData { ChannelName = "Mx", Unit = "N·m", LAddress = AppConstants.SensorRegisters.ForceDataStartAddress + 6, MvVLAddress = AppConstants.SensorRegisters.MvVDataStartAddress + 6 },
+                new SensorChannelData { ChannelName = "My", Unit = "N·m", LAddress = AppConstants.SensorRegisters.ForceDataStartAddress + 8, MvVLAddress = AppConstants.SensorRegisters.MvVDataStartAddress + 8 },
+                new SensorChannelData { ChannelName = "Mz", Unit = "N·m", LAddress = AppConstants.SensorRegisters.ForceDataStartAddress + 10, MvVLAddress = AppConstants.SensorRegisters.MvVDataStartAddress + 10 }
             };
 
             // 刷新串口列表
             RefreshPorts();
         }
 
+        #region Command Methods
+
+        /// <summary>
+        /// 刷新串口列表
+        /// </summary>
+        [RelayCommand]
         private void RefreshPorts()
         {
             AvailablePorts.Clear();
@@ -230,6 +182,10 @@ namespace ForceScope.ViewModels
             }
         }
 
+        /// <summary>
+        /// 连接设备
+        /// </summary>
+        [RelayCommand(CanExecute = nameof(CanConnect))]
         private async Task ConnectAsync()
         {
             try
@@ -267,6 +223,15 @@ namespace ForceScope.ViewModels
             }
         }
 
+        /// <summary>
+        /// 是否可以连接
+        /// </summary>
+        private bool CanConnect() => ConnectionStatus == ConnectionStatus.Disconnected;
+
+        /// <summary>
+        /// 断开连接
+        /// </summary>
+        [RelayCommand(CanExecute = nameof(CanDisconnect))]
         private async Task DisconnectAsync()
         {
             try
@@ -284,6 +249,15 @@ namespace ForceScope.ViewModels
             }
         }
 
+        /// <summary>
+        /// 是否可以断开连接
+        /// </summary>
+        private bool CanDisconnect() => ConnectionStatus == ConnectionStatus.Connected;
+
+        #endregion
+
+        #region Connection Status Handling
+
         private void OnConnectionStatusChanged(object? sender, ConnectionStatus status)
         {
             Application.Current.Dispatcher.Invoke(() =>
@@ -297,6 +271,10 @@ namespace ForceScope.ViewModels
                 }
             });
         }
+
+        #endregion
+
+        #region Data Refresh
 
         private void StartDataRefreshTimer()
         {
@@ -313,7 +291,7 @@ namespace ForceScope.ViewModels
                     // 防止重入
                     if (_isRefreshing)
                     {
-                        await Task.Delay(10, cts.Token);
+                        await Task.Delay(AppConstants.DataAcquisition.ReentrancePreventionDelayMs, cts.Token);
                         continue;
                     }
 
@@ -337,7 +315,7 @@ namespace ForceScope.ViewModels
                             });
                             System.Diagnostics.Debug.WriteLine($"数据读取错误: {ex.Message}");
                             // 错误后等待再重试
-                            await Task.Delay(100, cts.Token);
+                            await Task.Delay(AppConstants.DataAcquisition.ErrorRetryWaitTimeMs, cts.Token);
                         }
                     }
                     finally
@@ -346,7 +324,7 @@ namespace ForceScope.ViewModels
                     }
 
                     // 刷新间隔
-                    await Task.Delay(_refreshInterval, cts.Token);
+                    await Task.Delay(RefreshInterval, cts.Token);
                 }
             }, cts.Token);
         }
@@ -363,8 +341,10 @@ namespace ForceScope.ViewModels
         {
             try
             {
-                // 读取小数点配置 (力值小数点地址1568, 扭矩小数点地址1570)
-                var decimalData = await _modbusService.ReadHoldingRegistersAsync(1568, 4);
+                // 读取小数点配置
+                var decimalData = await _modbusService.ReadHoldingRegistersAsync(
+                    AppConstants.SensorRegisters.ForceDecimalAddress, 
+                    AppConstants.SensorRegisters.DecimalConfigRegisterCount);
                 _cachedForceDecimalPlaces = (int)decimalData[0];
                 _cachedTorqueDecimalPlaces = (int)decimalData[2];
                 System.Diagnostics.Debug.WriteLine($"小数点配置: 力值={_cachedForceDecimalPlaces}, 扭矩={_cachedTorqueDecimalPlaces}");
@@ -373,8 +353,8 @@ namespace ForceScope.ViewModels
             {
                 System.Diagnostics.Debug.WriteLine($"读取小数点配置失败: {ex.Message}");
                 // 使用默认值
-                _cachedForceDecimalPlaces = 2;
-                _cachedTorqueDecimalPlaces = 3;
+                _cachedForceDecimalPlaces = AppConstants.DefaultConfig.ForceDecimalPlaces;
+                _cachedTorqueDecimalPlaces = AppConstants.DefaultConfig.TorqueDecimalPlaces;
             }
         }
 
@@ -393,13 +373,17 @@ namespace ForceScope.ViewModels
                 return;
 
             // 读取力值数据
-            var forceData = await _modbusService.ReadHoldingRegistersAsync(2560, 12);
+            var forceData = await _modbusService.ReadHoldingRegistersAsync(
+                AppConstants.SensorRegisters.ForceDataStartAddress, 
+                AppConstants.SensorRegisters.ForceDataRegisterCount);
             
             // 两次读取之间短暂延迟，给设备处理时间
-            await Task.Delay(5);
+            await Task.Delay(AppConstants.Modbus.DefaultReadDelayMs);
             
             // 读取mV/V数据
-            var mvvData = await _modbusService.ReadHoldingRegistersAsync(2760, 12);
+            var mvvData = await _modbusService.ReadHoldingRegistersAsync(
+                AppConstants.SensorRegisters.MvVDataStartAddress, 
+                AppConstants.SensorRegisters.MvVDataRegisterCount);
 
             int forceDecimalPlaces = _cachedForceDecimalPlaces;
             int torqueDecimalPlaces = _cachedTorqueDecimalPlaces;
@@ -424,6 +408,10 @@ namespace ForceScope.ViewModels
                 UpdateChartData();
             }, System.Windows.Threading.DispatcherPriority.Normal);
         }
+
+        #endregion
+
+        #region Chart Data Management
 
 
 
@@ -533,5 +521,7 @@ namespace ForceScope.ViewModels
                 _timeStamps.Zip(_mvvMzData, (x, y) => (x, y)).ToList()
             };
         }
+
+        #endregion
     }
 }
