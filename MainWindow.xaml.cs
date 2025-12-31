@@ -4,7 +4,6 @@ using System.Runtime.InteropServices;
 using System.Windows.Interop;
 using System.Windows.Media;
 using ForceScope.ViewModels;
-using ForceScope.Controls;
 
 namespace ForceScope
 {

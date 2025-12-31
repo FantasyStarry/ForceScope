@@ -223,7 +223,7 @@ namespace ForceScope.Constants
             /// <summary>
             /// 默认波特率
             /// </summary>
-            public const int DefaultBaudRate = 9600;
+            public const int DefaultBaudRate = 115200;
 
             /// <summary>
             /// 默认数据位

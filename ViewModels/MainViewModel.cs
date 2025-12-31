@@ -108,7 +108,8 @@ namespace ForceScope.ViewModels
                     }
                     catch (Exception ex)
                     {
-                        if (!cts.IsCancellationRequested)
+                        // 如果已断开连接或正在取消，不显示错误消息
+                        if (!cts.IsCancellationRequested && _modbusService.IsConnected)
                         {
                             await Application.Current.Dispatcher.InvokeAsync(() =>
                             {
@@ -134,6 +135,9 @@ namespace ForceScope.ViewModels
             _readingCts?.Dispose();
             _readingCts = null;
             _isRefreshing = false;
+
+            // 清除错误消息
+            DataDisplayViewModel.SetError(string.Empty);
 
             _ = Application.Current.Dispatcher.BeginInvoke(new Action(DetachRendering));
         }

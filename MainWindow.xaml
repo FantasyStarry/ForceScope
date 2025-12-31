@@ -200,25 +200,8 @@
                         Margin="10,0,10,0"
                         DataContext="{Binding ChartViewModel}">
                     <Grid>
-                        <!-- 未连接提示 -->
-                        <StackPanel VerticalAlignment="Center"
-                                    HorizontalAlignment="Center"
-                                    Visibility="{Binding IsConnected, Converter={StaticResource BoolToVisibilityConverter}, ConverterParameter=Inverse}">
-                            <Path Data="M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M12,4A8,8 0 0,1 20,12A8,8 0 0,1 12,20A8,8 0 0,1 4,12A8,8 0 0,1 12,4M11,16.5L6.5,12L7.91,10.59L11,13.67L16.59,8.09L18,9.5L11,16.5Z"
-                                  Fill="{StaticResource TextSecondaryBrush}"
-                                  Width="80" Height="80"
-                                  Opacity="0.3"
-                                  HorizontalAlignment="Center"/>
-                            <TextBlock Text="请先连接设备后查看曲线图"
-                                       Foreground="{StaticResource TextSecondaryBrush}"
-                                       FontSize="16"
-                                       HorizontalAlignment="Center"
-                                       Margin="0,20,0,0"/>
-                        </StackPanel>
-
                         <!-- 曲线图显示区域 -->
-                        <TabControl Visibility="{Binding IsConnected, Converter={StaticResource BoolToVisibilityConverter}}"
-                                    Background="Transparent"
+                        <TabControl Background="Transparent"
                                     BorderThickness="0">
                             <TabControl.Resources>
                                 <!-- Tab页头样式 -->
@@ -316,25 +299,8 @@
                         Margin="10,0,0,0"
                         DataContext="{Binding DataDisplayViewModel}">
                     <Grid>
-                        <!-- 未连接提示 -->
-                        <StackPanel VerticalAlignment="Center"
-                                    HorizontalAlignment="Center"
-                                    Visibility="{Binding IsConnected, Converter={StaticResource BoolToVisibilityConverter}, ConverterParameter=Inverse}">
-                            <Path Data="M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M12,4A8,8 0 0,1 20,12A8,8 0 0,1 12,20A8,8 0 0,1 4,12A8,8 0 0,1 12,4M11,16.5L6.5,12L7.91,10.59L11,13.67L16.59,8.09L18,9.5L11,16.5Z"
-                                  Fill="{StaticResource TextSecondaryBrush}"
-                                  Width="60" Height="60"
-                                  Opacity="0.3"
-                                  HorizontalAlignment="Center"/>
-                            <TextBlock Text="请先连接设备"
-                                       Foreground="{StaticResource TextSecondaryBrush}"
-                                       FontSize="14"
-                                       HorizontalAlignment="Center"
-                                       Margin="0,15,0,0"/>
-                        </StackPanel>
-
                         <!-- 数据显示区域 -->
-                        <ScrollViewer VerticalScrollBarVisibility="Auto"
-                                      Visibility="{Binding IsConnected, Converter={StaticResource BoolToVisibilityConverter}}">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto">
                             <StackPanel Margin="10">
                                 <!-- 错误提示 -->
                                 <Border Background="#22FF4444"
