@@ -1,4 +1,7 @@
+using System;
+using System.Runtime.InteropServices;
 using System.Windows;
+using System.Windows.Interop;
 using ForceScope.ViewModels;
 
 namespace ForceScope.Views
@@ -12,6 +15,31 @@ namespace ForceScope.Views
         {
             InitializeComponent();
             DataContext = viewModel;
+        }
+
+        protected override void OnSourceInitialized(EventArgs e)
+        {
+            base.OnSourceInitialized(e);
+
+            var handle = new WindowInteropHelper(this).Handle;
+            if (handle != IntPtr.Zero)
+            {
+                var preference = (int)DwmApi.DWM_WINDOW_CORNER_PREFERENCE.DWMWCP_ROUND;
+                DwmApi.DwmSetWindowAttribute(
+                    handle, 
+                    DwmApi.DWMWINDOWATTRIBUTE.DWMWA_WINDOW_CORNER_PREFERENCE, 
+                    ref preference, 
+                    sizeof(int)
+                );
+
+                var captionColor = 0x0017110D;
+                DwmApi.DwmSetWindowAttribute(
+                    handle,
+                    DwmApi.DWMWINDOWATTRIBUTE.DWMWA_CAPTION_COLOR,
+                    ref captionColor,
+                    sizeof(int)
+                );
+            }
         }
 
         /// <summary>
