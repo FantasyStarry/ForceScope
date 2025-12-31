@@ -11,6 +11,10 @@
     <UserControl.Resources>
         <converters:BoolToVisibilityConverter x:Key="BoolToVisibilityConverter"/>
         
+        <!-- 脏标记状态转换器 -->
+        <converters:DirtyStatusConverter x:Key="DirtyStatusConverter"/>
+        <converters:DirtyTextConverter x:Key="DirtyTextConverter"/>
+        
         <!-- 表头样式 -->
         <Style x:Key="TableHeaderStyle" TargetType="TextBlock">
             <Setter Property="FontWeight" Value="Bold"/>
@@ -69,6 +73,7 @@
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*"/>
                 <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
             
             <TextBlock Grid.Column="0" 
@@ -81,25 +86,31 @@
                 <Button Content="读取配置"
                         Command="{Binding ReadAllConfigCommand}"
                         Style="{StaticResource TechButtonStyle}"
-                        Width="90" Height="34"
+                        Width="120" Height="38"
                         Margin="0,0,8,0"
-                        FontSize="13"
+                        FontSize="15"
+                        FontWeight="SemiBold"
                         IsEnabled="{Binding IsConnected}"/>
-                
-                <Button Content="写入配置"
-                        Command="{Binding WriteAllConfigCommand}"
-                        Style="{StaticResource TechButtonStyle}"
-                        Width="90" Height="34"
-                        Margin="0,0,8,0"
-                        FontSize="13"
-                        IsEnabled="{Binding IsConnected}"/>
-                
+
                 <Button Content="保存配置"
                         Command="{Binding SaveConfigCommand}"
                         Style="{StaticResource ConnectButtonStyle}"
-                        Width="90" Height="34"
-                        FontSize="13"
+                        Width="120" Height="38"
+                        FontSize="15"
+                        FontWeight="SemiBold"
                         IsEnabled="{Binding IsConnected}"/>
+            </StackPanel>
+
+            <!-- 状态指示 -->
+            <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="15,0,0,0">
+                <Ellipse Width="8" Height="8" 
+                         Fill="{Binding ConfigData.HasAnyChanges, Converter={StaticResource DirtyStatusConverter}}"
+                         VerticalAlignment="Center"/>
+                <TextBlock Text="{Binding ConfigData.HasAnyChanges, Converter={StaticResource DirtyTextConverter}}"
+                           Foreground="{StaticResource TextSecondaryBrush}"
+                           FontSize="12"
+                           Margin="8,0,0,0"
+                           VerticalAlignment="Center"/>
             </StackPanel>
         </Grid>
 

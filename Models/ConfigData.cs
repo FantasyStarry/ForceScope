@@ -12,15 +12,23 @@ namespace ForceScope.Models
 
         [ObservableProperty]
         private int _powerOnClearSwitch;
+        [ObservableProperty]
+        private bool _powerOnClearSwitchDirty;
 
         [ObservableProperty]
         private int _powerOnClearRange = 500;
+        [ObservableProperty]
+        private bool _powerOnClearRangeDirty;
 
         [ObservableProperty]
         private int _zeroTrackingSwitch;
+        [ObservableProperty]
+        private bool _zeroTrackingSwitchDirty;
 
         [ObservableProperty]
         private int _zeroTrackingRange = 10;
+        [ObservableProperty]
+        private bool _zeroTrackingRangeDirty;
 
         #endregion
 
@@ -28,15 +36,23 @@ namespace ForceScope.Models
 
         [ObservableProperty]
         private int _stabilityCondition = 2;
+        [ObservableProperty]
+        private bool _stabilityConditionDirty;
 
         [ObservableProperty]
         private int _kalmanFilterLevel;
+        [ObservableProperty]
+        private bool _kalmanFilterLevelDirty;
 
         [ObservableProperty]
         private int _arithmeticFilterLevel = 1008;
+        [ObservableProperty]
+        private bool _arithmeticFilterLevelDirty;
 
         [ObservableProperty]
         private int _firFilterLevel;
+        [ObservableProperty]
+        private bool _firFilterLevelDirty;
 
         #endregion
 
@@ -44,6 +60,7 @@ namespace ForceScope.Models
 
         [ObservableProperty]
         private int _firmwareVersion;
+        // 固件版本只读，不需要脏标记
 
         #endregion
 
@@ -51,18 +68,28 @@ namespace ForceScope.Models
 
         [ObservableProperty]
         private int _acquisitionSpeed = 1;
+        [ObservableProperty]
+        private bool _acquisitionSpeedDirty;
 
         [ObservableProperty]
         private int _forceUnit = 5;
+        [ObservableProperty]
+        private bool _forceUnitDirty;
 
         [ObservableProperty]
         private int _torqueUnit = 7;
+        [ObservableProperty]
+        private bool _torqueUnitDirty;
 
         [ObservableProperty]
         private int _forceDecimalPlaces = 2;
+        [ObservableProperty]
+        private bool _forceDecimalPlacesDirty;
 
         [ObservableProperty]
         private int _torqueDecimalPlaces = 3;
+        [ObservableProperty]
+        private bool _torqueDecimalPlacesDirty;
 
         #endregion
 
@@ -70,6 +97,8 @@ namespace ForceScope.Models
 
         [ObservableProperty]
         private int _temperatureCompensationSwitch;
+        [ObservableProperty]
+        private bool _temperatureCompensationSwitchDirty;
 
         #endregion
 
@@ -77,21 +106,33 @@ namespace ForceScope.Models
 
         [ObservableProperty]
         private int _rs485Protocol = 1;
+        [ObservableProperty]
+        private bool _rs485ProtocolDirty;
 
         [ObservableProperty]
         private int _rs485BaudRate = 6;
+        [ObservableProperty]
+        private bool _rs485BaudRateDirty;
 
         [ObservableProperty]
         private int _modbusDataFormat;
+        [ObservableProperty]
+        private bool _modbusDataFormatDirty;
 
         [ObservableProperty]
         private int _modbusPacketInterval = 2;
+        [ObservableProperty]
+        private bool _modbusPacketIntervalDirty;
 
         [ObservableProperty]
         private int _modbusSlaveAddress = 1;
+        [ObservableProperty]
+        private bool _modbusSlaveAddressDirty;
 
         [ObservableProperty]
         private int _activeUploadInterval = 10;
+        [ObservableProperty]
+        private bool _activeUploadIntervalDirty;
 
         #endregion
 
@@ -99,21 +140,237 @@ namespace ForceScope.Models
 
         [ObservableProperty]
         private int _correctionK1;
+        [ObservableProperty]
+        private bool _correctionK1Dirty;
 
         [ObservableProperty]
         private int _correctionK2;
+        [ObservableProperty]
+        private bool _correctionK2Dirty;
 
         [ObservableProperty]
         private int _correctionK3;
+        [ObservableProperty]
+        private bool _correctionK3Dirty;
 
         [ObservableProperty]
         private int _correctionK4;
+        [ObservableProperty]
+        private bool _correctionK4Dirty;
 
         [ObservableProperty]
         private int _correctionK5;
+        [ObservableProperty]
+        private bool _correctionK5Dirty;
 
         [ObservableProperty]
         private int _correctionK6;
+        [ObservableProperty]
+        private bool _correctionK6Dirty;
+
+        #endregion
+
+        #region 脏标记变更处理
+
+        partial void OnPowerOnClearSwitchChanged(int value)
+        {
+            PowerOnClearSwitchDirty = true;
+        }
+
+        partial void OnPowerOnClearRangeChanged(int value)
+        {
+            PowerOnClearRangeDirty = true;
+        }
+
+        partial void OnZeroTrackingSwitchChanged(int value)
+        {
+            ZeroTrackingSwitchDirty = true;
+        }
+
+        partial void OnZeroTrackingRangeChanged(int value)
+        {
+            ZeroTrackingRangeDirty = true;
+        }
+
+        partial void OnStabilityConditionChanged(int value)
+        {
+            StabilityConditionDirty = true;
+        }
+
+        partial void OnKalmanFilterLevelChanged(int value)
+        {
+            KalmanFilterLevelDirty = true;
+        }
+
+        partial void OnArithmeticFilterLevelChanged(int value)
+        {
+            ArithmeticFilterLevelDirty = true;
+        }
+
+        partial void OnFirFilterLevelChanged(int value)
+        {
+            FirFilterLevelDirty = true;
+        }
+
+        partial void OnAcquisitionSpeedChanged(int value)
+        {
+            AcquisitionSpeedDirty = true;
+        }
+
+        partial void OnForceUnitChanged(int value)
+        {
+            ForceUnitDirty = true;
+        }
+
+        partial void OnTorqueUnitChanged(int value)
+        {
+            TorqueUnitDirty = true;
+        }
+
+        partial void OnForceDecimalPlacesChanged(int value)
+        {
+            ForceDecimalPlacesDirty = true;
+        }
+
+        partial void OnTorqueDecimalPlacesChanged(int value)
+        {
+            TorqueDecimalPlacesDirty = true;
+        }
+
+        partial void OnTemperatureCompensationSwitchChanged(int value)
+        {
+            TemperatureCompensationSwitchDirty = true;
+        }
+
+        partial void OnRs485ProtocolChanged(int value)
+        {
+            Rs485ProtocolDirty = true;
+        }
+
+        partial void OnRs485BaudRateChanged(int value)
+        {
+            Rs485BaudRateDirty = true;
+        }
+
+        partial void OnModbusDataFormatChanged(int value)
+        {
+            ModbusDataFormatDirty = true;
+        }
+
+        partial void OnModbusPacketIntervalChanged(int value)
+        {
+            ModbusPacketIntervalDirty = true;
+        }
+
+        partial void OnModbusSlaveAddressChanged(int value)
+        {
+            ModbusSlaveAddressDirty = true;
+        }
+
+        partial void OnActiveUploadIntervalChanged(int value)
+        {
+            ActiveUploadIntervalDirty = true;
+        }
+
+        partial void OnCorrectionK1Changed(int value)
+        {
+            CorrectionK1Dirty = true;
+        }
+
+        partial void OnCorrectionK2Changed(int value)
+        {
+            CorrectionK2Dirty = true;
+        }
+
+        partial void OnCorrectionK3Changed(int value)
+        {
+            CorrectionK3Dirty = true;
+        }
+
+        partial void OnCorrectionK4Changed(int value)
+        {
+            CorrectionK4Dirty = true;
+        }
+
+        partial void OnCorrectionK5Changed(int value)
+        {
+            CorrectionK5Dirty = true;
+        }
+
+        partial void OnCorrectionK6Changed(int value)
+        {
+            CorrectionK6Dirty = true;
+        }
+
+        #endregion
+
+        #region 公共方法
+
+        /// <summary>
+        /// 清除所有脏标记
+        /// </summary>
+        public void ClearDirtyFlags()
+        {
+            PowerOnClearSwitchDirty = false;
+            PowerOnClearRangeDirty = false;
+            ZeroTrackingSwitchDirty = false;
+            ZeroTrackingRangeDirty = false;
+            StabilityConditionDirty = false;
+            KalmanFilterLevelDirty = false;
+            ArithmeticFilterLevelDirty = false;
+            FirFilterLevelDirty = false;
+            AcquisitionSpeedDirty = false;
+            ForceUnitDirty = false;
+            TorqueUnitDirty = false;
+            ForceDecimalPlacesDirty = false;
+            TorqueDecimalPlacesDirty = false;
+            TemperatureCompensationSwitchDirty = false;
+            Rs485ProtocolDirty = false;
+            Rs485BaudRateDirty = false;
+            ModbusDataFormatDirty = false;
+            ModbusPacketIntervalDirty = false;
+            ModbusSlaveAddressDirty = false;
+            ActiveUploadIntervalDirty = false;
+            CorrectionK1Dirty = false;
+            CorrectionK2Dirty = false;
+            CorrectionK3Dirty = false;
+            CorrectionK4Dirty = false;
+            CorrectionK5Dirty = false;
+            CorrectionK6Dirty = false;
+        }
+
+        /// <summary>
+        /// 检查是否有任何修改
+        /// </summary>
+        public bool HasAnyChanges()
+        {
+            return PowerOnClearSwitchDirty ||
+                   PowerOnClearRangeDirty ||
+                   ZeroTrackingSwitchDirty ||
+                   ZeroTrackingRangeDirty ||
+                   StabilityConditionDirty ||
+                   KalmanFilterLevelDirty ||
+                   ArithmeticFilterLevelDirty ||
+                   FirFilterLevelDirty ||
+                   AcquisitionSpeedDirty ||
+                   ForceUnitDirty ||
+                   TorqueUnitDirty ||
+                   ForceDecimalPlacesDirty ||
+                   TorqueDecimalPlacesDirty ||
+                   TemperatureCompensationSwitchDirty ||
+                   Rs485ProtocolDirty ||
+                   Rs485BaudRateDirty ||
+                   ModbusDataFormatDirty ||
+                   ModbusPacketIntervalDirty ||
+                   ModbusSlaveAddressDirty ||
+                   ActiveUploadIntervalDirty ||
+                   CorrectionK1Dirty ||
+                   CorrectionK2Dirty ||
+                   CorrectionK3Dirty ||
+                   CorrectionK4Dirty ||
+                   CorrectionK5Dirty ||
+                   CorrectionK6Dirty;
+        }
 
         #endregion
     }
