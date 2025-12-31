@@ -5,8 +5,8 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:vm="clr-namespace:ForceScope.ViewModels"
         mc:Ignorable="d"
-        Title="解耦系数录入" 
-        Height="650" Width="1020"
+        Title="解耦系数录入"
+        Height="650" Width="900"
         Background="{StaticResource DarkBackgroundBrush}"
         WindowStartupLocation="CenterOwner"
         WindowStyle="None"
@@ -22,7 +22,6 @@
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="CaretBrush" Value="{StaticResource PrimaryBrush}"/>
             <Setter Property="Height" Value="38"/>
-            <Setter Property="MinWidth" Value="80"/>
             <Setter Property="FontSize" Value="13"/>
             <Setter Property="TextAlignment" Value="Center"/>
             <Setter Property="VerticalContentAlignment" Value="Center"/>
@@ -37,7 +36,7 @@
                                 BorderBrush="{TemplateBinding BorderBrush}"
                                 BorderThickness="{TemplateBinding BorderThickness}"
                                 CornerRadius="4">
-                            <ScrollViewer x:Name="PART_ContentHost" 
+                            <ScrollViewer x:Name="PART_ContentHost"
                                           VerticalAlignment="Center"
                                           HorizontalAlignment="Stretch"
                                           Margin="{TemplateBinding Padding}"/>
@@ -187,25 +186,25 @@
                         <!-- 列标题 -->
                         <Grid Grid.Row="0" Margin="50,0,0,5">
                             <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="110"/>
-                                <ColumnDefinition Width="110"/>
-                                <ColumnDefinition Width="110"/>
-                                <ColumnDefinition Width="110"/>
-                                <ColumnDefinition Width="110"/>
-                                <ColumnDefinition Width="110"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="*"/>
                             </Grid.ColumnDefinitions>
 
-                            <TextBlock Grid.Column="0" Text="列 1" HorizontalAlignment="Center" 
+                            <TextBlock Grid.Column="0" Text="列 1" HorizontalAlignment="Center"
                                        Foreground="{StaticResource TextSecondaryBrush}" FontSize="12"/>
-                            <TextBlock Grid.Column="1" Text="列 2" HorizontalAlignment="Center" 
+                            <TextBlock Grid.Column="1" Text="列 2" HorizontalAlignment="Center"
                                        Foreground="{StaticResource TextSecondaryBrush}" FontSize="12"/>
-                            <TextBlock Grid.Column="2" Text="列 3" HorizontalAlignment="Center" 
+                            <TextBlock Grid.Column="2" Text="列 3" HorizontalAlignment="Center"
                                        Foreground="{StaticResource TextSecondaryBrush}" FontSize="12"/>
-                            <TextBlock Grid.Column="3" Text="列 4" HorizontalAlignment="Center" 
+                            <TextBlock Grid.Column="3" Text="列 4" HorizontalAlignment="Center"
                                        Foreground="{StaticResource TextSecondaryBrush}" FontSize="12"/>
-                            <TextBlock Grid.Column="4" Text="列 5" HorizontalAlignment="Center" 
+                            <TextBlock Grid.Column="4" Text="列 5" HorizontalAlignment="Center"
                                        Foreground="{StaticResource TextSecondaryBrush}" FontSize="12"/>
-                            <TextBlock Grid.Column="5" Text="列 6" HorizontalAlignment="Center" 
+                            <TextBlock Grid.Column="5" Text="列 6" HorizontalAlignment="Center"
                                        Foreground="{StaticResource TextSecondaryBrush}" FontSize="12"/>
                         </Grid>
 
@@ -216,16 +215,16 @@
                                     <Grid Margin="0,2">
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="50"/>
-                                            <ColumnDefinition Width="110"/>
-                                            <ColumnDefinition Width="110"/>
-                                            <ColumnDefinition Width="110"/>
-                                            <ColumnDefinition Width="110"/>
-                                            <ColumnDefinition Width="110"/>
-                                            <ColumnDefinition Width="110"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="*"/>
                                         </Grid.ColumnDefinitions>
 
                                         <!-- 行标题 -->
-                                        <TextBlock Grid.Column="0" 
+                                        <TextBlock Grid.Column="0"
                                                    Text="{Binding RowHeader}"
                                                    VerticalAlignment="Center"
                                                    HorizontalAlignment="Right"
@@ -234,22 +233,22 @@
                                                    FontSize="12"/>
 
                                         <!-- 6个输入框 -->
-                                        <TextBox Grid.Column="1" 
+                                        <TextBox Grid.Column="1"
                                                  Text="{Binding Value0, UpdateSourceTrigger=PropertyChanged}"
                                                  Style="{StaticResource MatrixTextBoxStyle}"/>
-                                        <TextBox Grid.Column="2" 
+                                        <TextBox Grid.Column="2"
                                                  Text="{Binding Value1, UpdateSourceTrigger=PropertyChanged}"
                                                  Style="{StaticResource MatrixTextBoxStyle}"/>
-                                        <TextBox Grid.Column="3" 
+                                        <TextBox Grid.Column="3"
                                                  Text="{Binding Value2, UpdateSourceTrigger=PropertyChanged}"
                                                  Style="{StaticResource MatrixTextBoxStyle}"/>
-                                        <TextBox Grid.Column="4" 
+                                        <TextBox Grid.Column="4"
                                                  Text="{Binding Value3, UpdateSourceTrigger=PropertyChanged}"
                                                  Style="{StaticResource MatrixTextBoxStyle}"/>
-                                        <TextBox Grid.Column="5" 
+                                        <TextBox Grid.Column="5"
                                                  Text="{Binding Value4, UpdateSourceTrigger=PropertyChanged}"
                                                  Style="{StaticResource MatrixTextBoxStyle}"/>
-                                        <TextBox Grid.Column="6" 
+                                        <TextBox Grid.Column="6"
                                                  Text="{Binding Value5, UpdateSourceTrigger=PropertyChanged}"
                                                  Style="{StaticResource MatrixTextBoxStyle}"/>
                                     </Grid>
