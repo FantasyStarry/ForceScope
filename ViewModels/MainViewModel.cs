@@ -40,8 +40,8 @@ namespace ForceScope.ViewModels
             // 创建子 ViewModel
             ConnectionViewModel = new ConnectionViewModel(_modbusService);
             ChartViewModel = new ChartViewModel();
-            DataDisplayViewModel = new DataDisplayViewModel(_modbusService);
             ConfigViewModel = new ConfigViewModel(_modbusService);
+            DataDisplayViewModel = new DataDisplayViewModel(_modbusService, ConfigViewModel);
 
             // 订阅连接状态变更事件
             ConnectionViewModel.ConnectionStatusChanged += OnConnectionStatusChanged;

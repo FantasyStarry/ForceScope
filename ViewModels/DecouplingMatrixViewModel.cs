@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.IO;
 using System.Text;
+using System.Windows;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using ForceScope.Models;
@@ -194,6 +195,56 @@ namespace ForceScope.ViewModels
             catch (Exception ex)
             {
                 StatusMessage = $"读取变送器失败：{ex.Message}";
+            }
+            finally
+            {
+                IsBusy = false;
+            }
+        }
+
+        /// <summary>
+        /// 恢复出厂设置（恢复为单位矩阵）
+        /// </summary>
+        [RelayCommand]
+        private async Task RestoreFactoryDefaultsAsync()
+        {
+            var result = MessageBox.Show(
+                "确认要恢复出厂设置吗？\n此操作将把解耦系数矩阵恢复为单位矩阵。",
+                "确认恢复出厂设置",
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Warning);
+
+            if (result != MessageBoxResult.Yes)
+                return;
+
+            IsBusy = true;
+            StatusMessage = "正在恢复出厂设置...";
+
+            try
+            {
+                // 恢复为单位矩阵
+                for (int i = 0; i < 6; i++)
+                {
+                    for (int j = 0; j < 6; j++)
+                    {
+                        int value = (i == j) ? 1 : 0;
+                        switch (j)
+                        {
+                            case 0: MatrixRows[i].Value0 = value; break;
+                            case 1: MatrixRows[i].Value1 = value; break;
+                            case 2: MatrixRows[i].Value2 = value; break;
+                            case 3: MatrixRows[i].Value3 = value; break;
+                            case 4: MatrixRows[i].Value4 = value; break;
+                            case 5: MatrixRows[i].Value5 = value; break;
+                        }
+                    }
+                }
+
+                StatusMessage = "已恢复出厂设置（单位矩阵）";
+            }
+            catch (Exception ex)
+            {
+                StatusMessage = $"恢复出厂设置失败：{ex.Message}";
             }
             finally
             {

@@ -11,6 +11,7 @@ namespace ForceScope.ViewModels
     public partial class DataDisplayViewModel : ViewModelBase
     {
         private readonly IModbusService? _modbusService;
+        private readonly ConfigViewModel? _configViewModel;
 
         #region Properties
 
@@ -30,9 +31,10 @@ namespace ForceScope.ViewModels
 
         #endregion
 
-        public DataDisplayViewModel(IModbusService? modbusService = null)
+        public DataDisplayViewModel(IModbusService? modbusService = null, ConfigViewModel? configViewModel = null)
         {
             _modbusService = modbusService;
+            _configViewModel = configViewModel;
 
             SensorChannels = new ObservableCollection<SensorChannelData>
             {
@@ -111,6 +113,15 @@ namespace ForceScope.ViewModels
                 Owner = System.Windows.Application.Current.MainWindow
             };
             window.ShowDialog();
+        }
+
+        [RelayCommand]
+        private async Task RestoreFactoryDefaultsAsync()
+        {
+            if (_configViewModel != null)
+            {
+                await _configViewModel.RestoreFactoryDefaultsCommand.ExecuteAsync(null);
+            }
         }
 
         #endregion

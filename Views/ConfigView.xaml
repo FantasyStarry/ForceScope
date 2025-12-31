@@ -86,17 +86,17 @@
                 <Button Content="读取配置"
                         Command="{Binding ReadAllConfigCommand}"
                         Style="{StaticResource TechButtonStyle}"
-                        Width="120" Height="38"
+                        Width="100" Height="38"
                         Margin="0,0,8,0"
-                        FontSize="15"
+                        FontSize="14"
                         FontWeight="SemiBold"
                         IsEnabled="{Binding IsConnected}"/>
 
                 <Button Content="保存配置"
                         Command="{Binding SaveConfigCommand}"
                         Style="{StaticResource ConnectButtonStyle}"
-                        Width="120" Height="38"
-                        FontSize="15"
+                        Width="100" Height="38"
+                        FontSize="14"
                         FontWeight="SemiBold"
                         IsEnabled="{Binding IsConnected}"/>
             </StackPanel>

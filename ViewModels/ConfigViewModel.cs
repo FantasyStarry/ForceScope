@@ -184,7 +184,7 @@ namespace ForceScope.ViewModels
         /// </summary>
         private async Task WriteDirtyParametersAsync()
         {
-            if (!_modbusService.IsConnected || !ConfigData.HasAnyChanges())
+            if (!_modbusService.IsConnected || !ConfigData.HasAnyChanges)
                 return;
 
             try
@@ -597,6 +597,90 @@ namespace ForceScope.ViewModels
             {
                 IsLoading = false;
                 // 恢复后台数据读取
+                _modbusService.ResumeReading();
+            }
+        }
+
+        [RelayCommand]
+        private async Task RestoreFactoryDefaultsAsync()
+        {
+            if (!_modbusService.IsConnected)
+            {
+                StatusMessage = "错误：设备未连接";
+                return;
+            }
+
+            var result = MessageBox.Show(
+                "确认要恢复出厂设置吗？\n此操作将把所有参数重置为默认值。",
+                "确认恢复出厂设置",
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Warning);
+
+            if (result != MessageBoxResult.Yes)
+                return;
+
+            IsLoading = true;
+            StatusMessage = "正在恢复出厂设置...";
+
+            try
+            {
+                _modbusService.PauseReading();
+                await Task.Delay(50);
+
+                ConfigData.PowerOnClearSwitch = 0;
+                ConfigData.PowerOnClearRange = 500;
+                ConfigData.ZeroTrackingSwitch = 0;
+                ConfigData.ZeroTrackingRange = 10;
+                ConfigData.StabilityCondition = 2;
+                ConfigData.KalmanFilterLevel = 0;
+                ConfigData.ArithmeticFilterLevel = 1008;
+                ConfigData.FirFilterLevel = 0;
+                ConfigData.AcquisitionSpeed = 1;
+                ConfigData.ForceUnit = 5;
+                ConfigData.TorqueUnit = 7;
+                ConfigData.ForceDecimalPlaces = 2;
+                ConfigData.TorqueDecimalPlaces = 3;
+                ConfigData.TemperatureCompensationSwitch = 0;
+                ConfigData.Rs485Protocol = 1;
+                ConfigData.Rs485BaudRate = 6;
+                ConfigData.ModbusDataFormat = 0;
+                ConfigData.ModbusPacketInterval = 2;
+                ConfigData.ModbusSlaveAddress = 1;
+                ConfigData.ActiveUploadInterval = 10;
+
+                await _modbusService.WriteConfigParameterAsync(AppConstants.ConfigRegisters.PowerOnClearSwitch, ConfigData.PowerOnClearSwitch);
+                await _modbusService.WriteConfigParameterAsync(AppConstants.ConfigRegisters.PowerOnClearRange, ConfigData.PowerOnClearRange);
+                await _modbusService.WriteConfigParameterAsync(AppConstants.ConfigRegisters.ZeroTrackingSwitch, ConfigData.ZeroTrackingSwitch);
+                await _modbusService.WriteConfigParameterAsync(AppConstants.ConfigRegisters.ZeroTrackingRange, ConfigData.ZeroTrackingRange);
+                await _modbusService.WriteConfigParameterAsync(AppConstants.ConfigRegisters.StabilityCondition, ConfigData.StabilityCondition);
+                await _modbusService.WriteConfigParameterAsync(AppConstants.ConfigRegisters.KalmanFilterLevel, ConfigData.KalmanFilterLevel);
+                await _modbusService.WriteConfigParameterAsync(AppConstants.ConfigRegisters.ArithmeticFilterLevel, ConfigData.ArithmeticFilterLevel);
+                await _modbusService.WriteConfigParameterAsync(AppConstants.ConfigRegisters.FirFilterLevel, ConfigData.FirFilterLevel);
+                await _modbusService.WriteConfigParameterAsync(AppConstants.ConfigRegisters.AcquisitionSpeed, ConfigData.AcquisitionSpeed);
+                await _modbusService.WriteConfigParameterAsync(AppConstants.ConfigRegisters.ForceUnit, ConfigData.ForceUnit);
+                await _modbusService.WriteConfigParameterAsync(AppConstants.ConfigRegisters.TorqueUnit, ConfigData.TorqueUnit);
+                await _modbusService.WriteConfigParameterAsync(AppConstants.ConfigRegisters.ForceDecimalPlaces, ConfigData.ForceDecimalPlaces);
+                await _modbusService.WriteConfigParameterAsync(AppConstants.ConfigRegisters.TorqueDecimalPlaces, ConfigData.TorqueDecimalPlaces);
+                await _modbusService.WriteConfigParameterAsync(AppConstants.ConfigRegisters.TemperatureCompensationSwitch, ConfigData.TemperatureCompensationSwitch);
+                await _modbusService.WriteConfigParameterAsync(AppConstants.ConfigRegisters.Rs485Protocol, ConfigData.Rs485Protocol);
+                await _modbusService.WriteConfigParameterAsync(AppConstants.ConfigRegisters.Rs485BaudRate, ConfigData.Rs485BaudRate);
+                await _modbusService.WriteConfigParameterAsync(AppConstants.ConfigRegisters.ModbusDataFormat, ConfigData.ModbusDataFormat);
+                await _modbusService.WriteConfigParameterAsync(AppConstants.ConfigRegisters.ModbusPacketInterval, ConfigData.ModbusPacketInterval);
+                await _modbusService.WriteConfigParameterAsync(AppConstants.ConfigRegisters.ModbusSlaveAddress, ConfigData.ModbusSlaveAddress);
+                await _modbusService.WriteConfigParameterAsync(AppConstants.ConfigRegisters.ActiveUploadInterval, ConfigData.ActiveUploadInterval);
+
+                StatusMessage = "出厂设置已恢复，请点击保存使配置永久生效";
+                ConfigData.ClearDirtyFlags();
+                MessageBox.Show("出厂设置已恢复！请点击保存配置按钮使配置永久生效。", "恢复成功", MessageBoxButton.OK, MessageBoxImage.Information);
+            }
+            catch (Exception ex)
+            {
+                StatusMessage = $"恢复失败: {ex.Message}";
+                MessageBox.Show($"恢复出厂设置失败: {ex.Message}", "操作失败", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+            finally
+            {
+                IsLoading = false;
                 _modbusService.ResumeReading();
             }
         }

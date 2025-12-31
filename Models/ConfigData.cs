@@ -172,134 +172,134 @@ namespace ForceScope.Models
 
         #region 脏标记变更处理
 
-        partial void OnPowerOnClearSwitchChanged(int value)
+        partial void OnPowerOnClearSwitchDirtyChanged(bool value)
         {
-            PowerOnClearSwitchDirty = true;
+            UpdateHasAnyChanges();
         }
 
-        partial void OnPowerOnClearRangeChanged(int value)
+        partial void OnPowerOnClearRangeDirtyChanged(bool value)
         {
-            PowerOnClearRangeDirty = true;
+            UpdateHasAnyChanges();
         }
 
-        partial void OnZeroTrackingSwitchChanged(int value)
+        partial void OnZeroTrackingSwitchDirtyChanged(bool value)
         {
-            ZeroTrackingSwitchDirty = true;
+            UpdateHasAnyChanges();
         }
 
-        partial void OnZeroTrackingRangeChanged(int value)
+        partial void OnZeroTrackingRangeDirtyChanged(bool value)
         {
-            ZeroTrackingRangeDirty = true;
+            UpdateHasAnyChanges();
         }
 
-        partial void OnStabilityConditionChanged(int value)
+        partial void OnStabilityConditionDirtyChanged(bool value)
         {
-            StabilityConditionDirty = true;
+            UpdateHasAnyChanges();
         }
 
-        partial void OnKalmanFilterLevelChanged(int value)
+        partial void OnKalmanFilterLevelDirtyChanged(bool value)
         {
-            KalmanFilterLevelDirty = true;
+            UpdateHasAnyChanges();
         }
 
-        partial void OnArithmeticFilterLevelChanged(int value)
+        partial void OnArithmeticFilterLevelDirtyChanged(bool value)
         {
-            ArithmeticFilterLevelDirty = true;
+            UpdateHasAnyChanges();
         }
 
-        partial void OnFirFilterLevelChanged(int value)
+        partial void OnFirFilterLevelDirtyChanged(bool value)
         {
-            FirFilterLevelDirty = true;
+            UpdateHasAnyChanges();
         }
 
-        partial void OnAcquisitionSpeedChanged(int value)
+        partial void OnAcquisitionSpeedDirtyChanged(bool value)
         {
-            AcquisitionSpeedDirty = true;
+            UpdateHasAnyChanges();
         }
 
-        partial void OnForceUnitChanged(int value)
+        partial void OnForceUnitDirtyChanged(bool value)
         {
-            ForceUnitDirty = true;
+            UpdateHasAnyChanges();
         }
 
-        partial void OnTorqueUnitChanged(int value)
+        partial void OnTorqueUnitDirtyChanged(bool value)
         {
-            TorqueUnitDirty = true;
+            UpdateHasAnyChanges();
         }
 
-        partial void OnForceDecimalPlacesChanged(int value)
+        partial void OnForceDecimalPlacesDirtyChanged(bool value)
         {
-            ForceDecimalPlacesDirty = true;
+            UpdateHasAnyChanges();
         }
 
-        partial void OnTorqueDecimalPlacesChanged(int value)
+        partial void OnTorqueDecimalPlacesDirtyChanged(bool value)
         {
-            TorqueDecimalPlacesDirty = true;
+            UpdateHasAnyChanges();
         }
 
-        partial void OnTemperatureCompensationSwitchChanged(int value)
+        partial void OnTemperatureCompensationSwitchDirtyChanged(bool value)
         {
-            TemperatureCompensationSwitchDirty = true;
+            UpdateHasAnyChanges();
         }
 
-        partial void OnRs485ProtocolChanged(int value)
+        partial void OnRs485ProtocolDirtyChanged(bool value)
         {
-            Rs485ProtocolDirty = true;
+            UpdateHasAnyChanges();
         }
 
-        partial void OnRs485BaudRateChanged(int value)
+        partial void OnRs485BaudRateDirtyChanged(bool value)
         {
-            Rs485BaudRateDirty = true;
+            UpdateHasAnyChanges();
         }
 
-        partial void OnModbusDataFormatChanged(int value)
+        partial void OnModbusDataFormatDirtyChanged(bool value)
         {
-            ModbusDataFormatDirty = true;
+            UpdateHasAnyChanges();
         }
 
-        partial void OnModbusPacketIntervalChanged(int value)
+        partial void OnModbusPacketIntervalDirtyChanged(bool value)
         {
-            ModbusPacketIntervalDirty = true;
+            UpdateHasAnyChanges();
         }
 
-        partial void OnModbusSlaveAddressChanged(int value)
+        partial void OnModbusSlaveAddressDirtyChanged(bool value)
         {
-            ModbusSlaveAddressDirty = true;
+            UpdateHasAnyChanges();
         }
 
-        partial void OnActiveUploadIntervalChanged(int value)
+        partial void OnActiveUploadIntervalDirtyChanged(bool value)
         {
-            ActiveUploadIntervalDirty = true;
+            UpdateHasAnyChanges();
         }
 
-        partial void OnCorrectionK1Changed(int value)
+        partial void OnCorrectionK1DirtyChanged(bool value)
         {
-            CorrectionK1Dirty = true;
+            UpdateHasAnyChanges();
         }
 
-        partial void OnCorrectionK2Changed(int value)
+        partial void OnCorrectionK2DirtyChanged(bool value)
         {
-            CorrectionK2Dirty = true;
+            UpdateHasAnyChanges();
         }
 
-        partial void OnCorrectionK3Changed(int value)
+        partial void OnCorrectionK3DirtyChanged(bool value)
         {
-            CorrectionK3Dirty = true;
+            UpdateHasAnyChanges();
         }
 
-        partial void OnCorrectionK4Changed(int value)
+        partial void OnCorrectionK4DirtyChanged(bool value)
         {
-            CorrectionK4Dirty = true;
+            UpdateHasAnyChanges();
         }
 
-        partial void OnCorrectionK5Changed(int value)
+        partial void OnCorrectionK5DirtyChanged(bool value)
         {
-            CorrectionK5Dirty = true;
+            UpdateHasAnyChanges();
         }
 
-        partial void OnCorrectionK6Changed(int value)
+        partial void OnCorrectionK6DirtyChanged(bool value)
         {
-            CorrectionK6Dirty = true;
+            UpdateHasAnyChanges();
         }
 
         #endregion
@@ -337,14 +337,22 @@ namespace ForceScope.Models
             CorrectionK4Dirty = false;
             CorrectionK5Dirty = false;
             CorrectionK6Dirty = false;
+
+            UpdateHasAnyChanges();
         }
 
         /// <summary>
         /// 检查是否有任何修改
         /// </summary>
-        public bool HasAnyChanges()
+        [ObservableProperty]
+        private bool _hasAnyChanges;
+
+        /// <summary>
+        /// 更新HasAnyChanges状态
+        /// </summary>
+        private void UpdateHasAnyChanges()
         {
-            return PowerOnClearSwitchDirty ||
+            bool hasChanges = PowerOnClearSwitchDirty ||
                    PowerOnClearRangeDirty ||
                    ZeroTrackingSwitchDirty ||
                    ZeroTrackingRangeDirty ||
@@ -370,6 +378,11 @@ namespace ForceScope.Models
                    CorrectionK4Dirty ||
                    CorrectionK5Dirty ||
                    CorrectionK6Dirty;
+
+            if (HasAnyChanges != hasChanges)
+            {
+                HasAnyChanges = hasChanges;
+            }
         }
 
         #endregion
