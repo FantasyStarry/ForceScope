@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.Input;
 using ForceScope.Constants;
 using ForceScope.Models;
 using ForceScope.Services;
+using ForceScope.Views;
 
 namespace ForceScope.ViewModels
 {
@@ -99,6 +100,17 @@ namespace ForceScope.ViewModels
                 SetError($"清零失败: {ex.Message}");
                 IsClearDialogOpen = false;
             }
+        }
+
+        [RelayCommand]
+        private void OpenDecouplingMatrix()
+        {
+            var viewModel = new DecouplingMatrixViewModel(_modbusService);
+            var window = new DecouplingMatrixWindow(viewModel)
+            {
+                Owner = System.Windows.Application.Current.MainWindow
+            };
+            window.ShowDialog();
         }
 
         #endregion

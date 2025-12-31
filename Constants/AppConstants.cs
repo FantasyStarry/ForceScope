@@ -142,6 +142,41 @@ namespace ForceScope.Constants
             /// 清零所有通道的功能码
             /// </summary>
             public const byte ClearAllChannelsCode = 27;
+
+            /// <summary>
+            /// 解耦矩阵起始地址
+            /// </summary>
+            public const ushort DecouplingStartAddress = 1616;
+
+            /// <summary>
+            /// 解耦矩阵行数
+            /// </summary>
+            public const int DecouplingRowCount = 6;
+
+            /// <summary>
+            /// 每行元素数
+            /// </summary>
+            public const int ElementsPerRow = 6;
+
+            /// <summary>
+            /// 每个元素占用的寄存器数（32位整数占用2个16位寄存器）
+            /// </summary>
+            public const int RegistersPerElement = 2;
+
+            /// <summary>
+            /// 每行跳过的寄存器数（行间间隔）
+            /// </summary>
+            public const int SkipRegistersPerRow = 8;
+
+            /// <summary>
+            /// 保存参数地址
+            /// </summary>
+            public const ushort SaveParametersAddress = 1574;
+
+            /// <summary>
+            /// 保存参数功能码
+            /// </summary>
+            public const byte SaveParametersCode = 20;
         }
 
         /// <summary>

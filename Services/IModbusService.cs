@@ -72,5 +72,17 @@ namespace ForceScope.Services
         /// </summary>
         /// <param name="channel">通道号（1-6表示单个通道，7表示所有通道）</param>
         Task ClearChannelAsync(int channel);
+
+        /// <summary>
+        /// 读取解耦系数矩阵
+        /// </summary>
+        /// <returns>6x6的解耦系数矩阵</returns>
+        Task<int[,]> ReadDecouplingMatrixAsync();
+
+        /// <summary>
+        /// 写入解耦系数矩阵
+        /// </summary>
+        /// <param name="matrix">6x6的解耦系数矩阵</param>
+        Task WriteDecouplingMatrixAsync(int[,] matrix);
     }
 }

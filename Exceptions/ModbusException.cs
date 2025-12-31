@@ -93,6 +93,11 @@ namespace ForceScope.Exceptions
         FunctionCodeError,
 
         /// <summary>
+        /// 无效的功能码
+        /// </summary>
+        InvalidFunctionCode,
+
+        /// <summary>
         /// 响应数据不完整
         /// </summary>
         IncompleteResponse,
