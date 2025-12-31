@@ -180,6 +180,53 @@ namespace ForceScope.Constants
         }
 
         /// <summary>
+        /// 配置参数地址常量
+        /// </summary>
+        public static class ConfigRegisters
+        {
+            // 清零与跟踪设置
+            public const ushort PowerOnClearSwitch = 1536;
+            public const ushort PowerOnClearRange = 1538;
+            public const ushort ZeroTrackingSwitch = 1540;
+            public const ushort ZeroTrackingRange = 1542;
+
+            // 滚波与稳定设置
+            public const ushort StabilityCondition = 1544;
+            public const ushort KalmanFilterLevel = 1546;
+            public const ushort ArithmeticFilterLevel = 1548;
+            public const ushort FirFilterLevel = 1550;
+
+            // 系统信息
+            public const ushort FirmwareVersion = 1554;
+
+            // 采集设置
+            public const ushort AcquisitionSpeed = 1562;
+            public const ushort ForceUnit = 1564;
+            public const ushort TorqueUnit = 1566;
+            public const ushort ForceDecimalPlaces = 1568;
+            public const ushort TorqueDecimalPlaces = 1570;
+
+            // 温度补偿
+            public const ushort TemperatureCompensationSwitch = 1572;
+
+            // 通信协议设置
+            public const ushort Rs485Protocol = 1588;
+            public const ushort Rs485BaudRate = 1590;
+            public const ushort ModbusDataFormat = 1592;
+            public const ushort ModbusPacketInterval = 1594;
+            public const ushort ModbusSlaveAddress = 1596;
+            public const ushort ActiveUploadInterval = 1598;
+
+            // 修正系数设置（CH1-CH6）
+            public const ushort CorrectionK1 = 1628;
+            public const ushort CorrectionK2 = 1648;
+            public const ushort CorrectionK3 = 1668;
+            public const ushort CorrectionK4 = 1688;
+            public const ushort CorrectionK5 = 1708;
+            public const ushort CorrectionK6 = 1728;
+        }
+
+        /// <summary>
         /// 默认配置值
         /// </summary>
         public static class DefaultConfig

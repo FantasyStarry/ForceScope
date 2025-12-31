@@ -29,6 +29,7 @@ namespace ForceScope.ViewModels
         public ConnectionViewModel ConnectionViewModel { get; }
         public ChartViewModel ChartViewModel { get; }
         public DataDisplayViewModel DataDisplayViewModel { get; }
+        public ConfigViewModel ConfigViewModel { get; }
 
         #endregion
 
@@ -40,6 +41,7 @@ namespace ForceScope.ViewModels
             ConnectionViewModel = new ConnectionViewModel(_modbusService);
             ChartViewModel = new ChartViewModel();
             DataDisplayViewModel = new DataDisplayViewModel(_modbusService);
+            ConfigViewModel = new ConfigViewModel(_modbusService);
 
             // 订阅连接状态变更事件
             ConnectionViewModel.ConnectionStatusChanged += OnConnectionStatusChanged;
@@ -57,6 +59,7 @@ namespace ForceScope.ViewModels
                 // 同步连接状态到子 ViewModel
                 ChartViewModel.IsConnected = status == ConnectionStatus.Connected;
                 DataDisplayViewModel.IsConnected = status == ConnectionStatus.Connected;
+                ConfigViewModel.IsConnected = status == ConnectionStatus.Connected;
 
                 if (status == ConnectionStatus.Connected)
                 {

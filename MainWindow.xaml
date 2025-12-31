@@ -5,6 +5,7 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:local="clr-namespace:ForceScope"
         xmlns:vm="clr-namespace:ForceScope.ViewModels"
+        xmlns:views="clr-namespace:ForceScope.Views"
         xmlns:converters="clr-namespace:ForceScope.Converters"
         xmlns:controls="clr-namespace:ForceScope.Controls"
         mc:Ignorable="d"
@@ -194,13 +195,12 @@
                     </ScrollViewer>
                 </Border>
 
-                <!-- 中央曲线图区域 -->
+                <!-- 中央配置区域／曲线图区域 -->
                 <Border Grid.Column="1"
                         Style="{StaticResource TechCardStyle}"
-                        Margin="10,0,10,0"
-                        DataContext="{Binding ChartViewModel}">
+                        Margin="10,0,10,0">
                     <Grid>
-                        <!-- 曲线图显示区域 -->
+                        <!-- 配置／曲线图显示区域 -->
                         <TabControl Background="Transparent"
                                     BorderThickness="0">
                             <TabControl.Resources>
@@ -244,8 +244,13 @@
                                 </Style>
                             </TabControl.Resources>
 
+                            <!-- Tab0: 配置页面（默认显示） -->
+                            <TabItem Header="配置参数" IsSelected="True">
+                                <views:ConfigView DataContext="{Binding ConfigViewModel}"/>
+                            </TabItem>
+
                             <!-- Tab1: 力值/扭矩曲线 -->
-                            <TabItem Header="力值 / 扭矩">
+                            <TabItem Header="力值 / 扭矩" DataContext="{Binding ChartViewModel}">
                                 <Grid Margin="10">
                                     <Grid.RowDefinitions>
                                         <RowDefinition Height="*"/>
@@ -277,7 +282,7 @@
                             </TabItem>
 
                             <!-- Tab2: mV/V曲线 -->
-                            <TabItem Header="mV/V 原始值">
+                            <TabItem Header="mV/V 原始值" DataContext="{Binding ChartViewModel}">
                                 <Grid Margin="10">
                                     <!-- mV/V曲线图 -->
                                     <Border Background="{StaticResource DarkBackgroundBrush}"

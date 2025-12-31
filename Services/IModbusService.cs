@@ -84,5 +84,23 @@ namespace ForceScope.Services
         /// </summary>
         /// <param name="matrix">6x6的解耦系数矩阵</param>
         Task WriteDecouplingMatrixAsync(int[,] matrix);
+
+        /// <summary>
+        /// 读取配置参数
+        /// </summary>
+        /// <param name="address">配置参数地址</param>
+        Task<int> ReadConfigParameterAsync(ushort address);
+
+        /// <summary>
+        /// 写入配置参数
+        /// </summary>
+        /// <param name="address">配置参数地址</param>
+        /// <param name="value">参数值（32位整数）</param>
+        Task WriteConfigParameterAsync(ushort address, int value);
+
+        /// <summary>
+        /// 保存配置参数到设备
+        /// </summary>
+        Task SaveConfigParametersAsync();
     }
 }

@@ -712,6 +712,118 @@ namespace ForceScope.Services
             return request;
         }
 
+        /// <summary>
+        /// 读取配置参数（32位整数）
+        /// </summary>
+        public async Task<int> ReadConfigParameterAsync(ushort address)
+        {
+            if (_isDisconnecting)
+                throw new ModbusException(ModbusErrorType.DeviceNotConnected, "未连接到设备");
+
+            return await Task.Run(() =>
+            {
+                lock (_lock)
+                {
+                    if (_serialPort == null || !_serialPort.IsOpen || _isDisconnecting)
+                        throw new ModbusException(ModbusErrorType.DeviceNotConnected, "未连接到设备");
+
+                    // 读取2个寄存器（32位整数）
+                    byte[] request = BuildReadRequest(_slaveAddress, address, 2);
+                    _serialPort.DiscardInBuffer();
+                    _serialPort.DiscardOutBuffer();
+                    _serialPort.Write(request, 0, request.Length);
+
+                    Thread.Sleep(20);
+
+                    // 读取响应（3字节头 + 4字节数据 + 2字节CRC）
+                    int expectedLength = 9;
+                    byte[] response = new byte[expectedLength];
+                    int bytesRead = _serialPort.Read(response, 0, expectedLength);
+
+                    if (bytesRead < expectedLength)
+                        throw new ModbusException(ModbusErrorType.IncompleteResponse,
+                            $"响应数据不完整: 期望{expectedLength}字节, 实际{bytesRead}字节");
+
+                    if (response[0] != _slaveAddress)
+                        throw new ModbusException(ModbusErrorType.SlaveAddressMismatch,
+                            $"从机地址不匹配", _slaveAddress, address);
+
+                    if (response[1] != 0x03)
+                        throw new ModbusException(ModbusErrorType.InvalidFunctionCode,
+                            $"功能码错误", _slaveAddress, address);
+
+                    // 解析两个寄存器为32位整数（高字在前）
+                    int value = (response[3] << 24) | (response[4] << 16) |
+                               (response[5] << 8) | response[6];
+                    return value;
+                }
+            });
+        }
+
+        /// <summary>
+        /// 写入配置参数（32位整数）
+        /// </summary>
+        public async Task WriteConfigParameterAsync(ushort address, int value)
+        {
+            if (_isDisconnecting)
+                throw new ModbusException(ModbusErrorType.DeviceNotConnected, "未连接到设备");
+
+            await Task.Run(() =>
+            {
+                lock (_lock)
+                {
+                    if (_serialPort == null || !_serialPort.IsOpen || _isDisconnecting)
+                        throw new ModbusException(ModbusErrorType.DeviceNotConnected, "未连接到设备");
+
+                    // 构建写2个寄存器的写入请求（32位整数）
+                    byte[] request = BuildWriteTwoRegistersRequest(_slaveAddress, address, value);
+
+                    _serialPort.DiscardInBuffer();
+                    _serialPort.DiscardOutBuffer();
+                    _serialPort.Write(request, 0, request.Length);
+
+                    Thread.Sleep(20);
+
+                    // 读取响应
+                    byte[] response = new byte[8];
+                    int bytesRead = _serialPort.Read(response, 0, 8);
+
+                    if (bytesRead < 8 || response[1] != 0x10)
+                        throw new ModbusException(ModbusErrorType.WriteError,
+                            $"写入失败", _slaveAddress, address);
+                }
+            });
+        }
+
+        /// <summary>
+        /// 保存配置参数到设备
+        /// </summary>
+        public async Task SaveConfigParametersAsync()
+        {
+            // 暂停后台读取
+            PauseReading();
+            await Task.Delay(AppConstants.Modbus.ClearChannelWaitTimeMs);
+
+            try
+            {
+                await Task.Run(() =>
+                {
+                    lock (_lock)
+                    {
+                        if (_serialPort == null || !_serialPort.IsOpen || _isDisconnecting)
+                            throw new ModbusException(ModbusErrorType.DeviceNotConnected, "未连接到设备");
+
+                        SaveParametersToDevice();
+                    }
+                });
+            }
+            finally
+            {
+                // 恢复后台读取
+                ResumeReading();
+            }
+        }
+
         public void Dispose()
         {
             _isDisconnecting = true;
